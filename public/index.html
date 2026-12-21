@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><meta name="referrer" content="no-referrer" /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://horizon.stellar.org https://horizon-testnet.stellar.org; base-uri 'none'; form-action 'none'"
+  /><title>Absentee / Treasury drill</title>
+  <style>
+    @font-face {
+      font-family: DM;
+      font-weight: 100 1000;
+      font-display: swap;
+      src: url(/dm.woff2);
+    }
+    @font-face {
+      font-family: News;
+      font-weight: 200 800;
+      font-display: swap;
+      src: url(/news.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    [hidden],
+    p:empty,
+    small:empty {
+      display: none !important;
+    }
+    :root {
+      color-scheme: dark;
+      --paper: #090907;
+      --ink: #fff8ee;
+      --soft: #beb9b2;
+      --line: #ffffff26;
+      --accent: #ffac70;
+      --bad: #ff956f;
+    }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        16px/1.5 DM,
+        sans-serif;
+      overflow-wrap: anywhere;
+    }
+    body:before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at 68% 32%,
+        #321a0f70,
+        transparent 58%
+      );
+      z-index: -1;
+    }
+    #mainWrap {
+      overflow-x: clip;
+      max-width: 1536px;
+      padding: 0 6%;
+      margin: auto;
+    }
+    header,
+    .row,
+    .actions,
+    nav,
+    .tools,
+    .brand,
+    .person,
+    .status,
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      padding: 24px 0;
+      position: relative;
+      z-index: 2;
+    }
+    nav {
+      gap: 2px;
+      border-radius: 40px;
+      padding: 4px;
+      background: #ffffff08;
+      border: 1px solid var(--line);
+      backdrop-filter: blur(16px);
+    }
+    .tools {
+      justify-self: end;
+    }
+    .brand {
+      font:
+        500 30px News,
+        Georgia,
+        serif;
+      letter-spacing: -1.6px;
+      gap: 9px;
+    }
+    .brand svg {
+      color: var(--accent);
+      width: 36px;
+      height: 36px;
+      margin-top: -5px;
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.55;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+    button,
+    input,
+    textarea,
+    select,
+    summary {
+      font:
+        500 14px/1.4 DM,
+        sans-serif;
+      color: inherit;
+      min-height: 44px;
+      background: transparent;
+      border: 0;
+      max-width: 100%;
+    }
+    button,
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      position: relative;
+      border-radius: 32px;
+      padding: 10px 17px;
+      transition:
+        background-color 0.2s,
+        box-shadow 0.3s,
+        color 0.2s,
+        transform 0.2s;
+      isolation: isolate;
+    }
+    button:disabled {
+      cursor: default;
+    }
+    button:focus-visible,
+    summary:focus-visible,
+    a:focus-visible,
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid #ffc288;
+      outline-offset: 3px;
+    }
+    nav button,
+    #help,
+    #save {
+      color: var(--soft);
+    }
+    nav button.current,
+    #open,
+    #save,
+    #wallet,
+    #copy,
+    #verify,
+    #returnProof {
+      box-shadow: inset 0 1px 0 #ffffff17;
+      background: #ffffff0b;
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+    #open {
+      background: #fff7eb;
+      color: #17100d;
+    }
+    nav button.current {
+      background: #ffffff16;
+    }
+    #help {
+      padding: 10px;
+    }
+    #open:hover,
+    .primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 26px #ff9a4f30;
+    }
+    .stage {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      min-height: clamp(420px, 36vw, 534px);
+      padding: 24px 0 40px;
+    }
+    .intro {
+      z-index: 1;
+      min-width: 0;
+    }
+    .meta {
+      font-size: 13px;
+      color: var(--soft);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent);
+    }
+    #label:before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 13px #fa8329;
+    }
+    #source {
+      border-left: 1px solid var(--line);
+      padding-left: 12px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font:
+        390 clamp(56px, 6.45vw, 103px)/0.95 News,
+        Georgia,
+        serif;
+      letter-spacing: -0.061em;
+      text-wrap: balance;
+      margin: 28px 0 14px;
+      max-width: 11ch;
+    }
+    #guide {
+      max-width: 41ch;
+      font-size: 16px;
+      color: #c7c1b9;
+      line-height: 1.55;
+      text-wrap: pretty;
+    }
+    .actions {
+      margin-top: 26px;
+      flex-wrap: wrap;
+    }
+    .primary {
+      background: #ffaf74;
+      color: #201108;
+      box-shadow: inset 0 1px 0 #ffe1be;
+      font-weight: 650;
+    }
+    #begin,
+    #save {
+      height: 50px;
+      padding: 0 22px;
+    }
+    #begin:after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border: solid currentColor;
+      border-width: 1.7px 1.7px 0 0;
+      transform: rotate(45deg);
+      margin: 0 3px;
+    }
+    #begin.end:after {
+      transform: none;
+      background: currentColor;
+    }
+    .sky {
+      aspect-ratio: 1;
+      width: min(100%, 520px);
+      position: absolute;
+      right: 3%;
+      top: 48%;
+      transform: translateY(-50%);
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+      pointer-events: none;
+      max-width: 46%;
+    }
+    #sun {
+      position: absolute;
+      inset: -15%;
+      background: url(/corona.webp) center/100% no-repeat;
+      mix-blend-mode: screen;
+      mask-image: radial-gradient(closest-side, black 68%, transparent);
+      transition:
+        filter 0.55s,
+        transform 0.6s;
+      z-index: -2;
+    }
+    .ticks {
+      position: absolute;
+      inset: 11%;
+      border: 1px solid #ffd1a844;
+      border-radius: 50%;
+    }
+    .ticks:before,
+    .ticks:after {
+      content: "";
+      position: absolute;
+      inset: -7%;
+      border-radius: 50%;
+      background: repeating-conic-gradient(
+        #ffdaa599 0 0.16deg,
+        transparent 0.19deg 3deg
+      );
+      mask-image: radial-gradient(closest-side, transparent 97%, #000 97.4%);
+    }
+    .ticks:after {
+      inset: 8%;
+      background: none;
+      mask-image: none;
+      border: 1px solid #ffc28536;
+    }
+    .readout {
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      position: absolute;
+      max-width: 56%;
+    }
+    #dial {
+      font:
+        350 clamp(34px, 4.5vw, 71px)/1 News,
+        serif;
+      letter-spacing: -0.06em;
+      white-space: nowrap;
+    }
+    #weight {
+      color: #eccab3;
+      font-size: 13px;
+    }
+    #meter {
+      display: flex;
+      gap: 4px;
+      width: 75%;
+      height: 3px;
+      margin-top: 12px;
+    }
+    #meter span {
+      background: var(--accent);
+      border-radius: 3px;
+    }
+    #meter .gone {
+      background: #685347;
+    }
+    .star {
+      position: absolute;
+      translate: -50% -50%;
+      width: 46px;
+      height: 46px;
+      pointer-events: auto;
+      background: #402418;
+      border: 1px solid #ffc397;
+      box-shadow:
+        inset 0 0 11px #ffbc7155,
+        0 0 20px #ff7b2244;
+      font-weight: 600;
+      color: #ffe9d6;
+      padding: 0;
+    }
+    .star:is(.lit, :hover, :focus-visible) {
+      background: #ffc48f;
+      color: #311706;
+      box-shadow: 0 0 32px #ff853599;
+    }
+    .star.out {
+      background: #151312;
+      border: 1px dashed #c4b8ac;
+      color: #cec4bc;
+      box-shadow: none;
+    }
+    .star span {
+      position: absolute;
+      top: calc(100% + 6px);
+      color: var(--ink);
+      font-size: 13px;
+      text-shadow: 0 1px 5px #000;
+      background: #100b08b5;
+      padding: 1px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .dense .star {
+      width: 26px;
+      height: 26px;
+      min-height: 26px;
+      font-size: 11px;
+    }
+    .dense .star span {
+      display: none;
+    }
+    @keyframes echo {
+      from {
+        transform: scale(1);
+        opacity: 0.85;
+      }
+      to {
+        transform: scale(2.1);
+        opacity: 0;
+      }
+    }
+    .deck,
+    #lookup,
+    #guest {
+      position: relative;
+      border-radius: 26px;
+      background: linear-gradient(115deg, #ffffff0b, #fff9ef03), #191614db;
+      border: 1px solid #fff4e229;
+      box-shadow:
+        inset 0 1px 0 #ffffff12,
+        0 10px 46px #0002;
+      backdrop-filter: blur(30px) saturate(140%);
+      padding: 30px 3%;
+    }
+    .deck {
+      display: grid;
+      grid-template-columns: 1.17fr 1fr;
+      gap: 0;
+      align-items: start;
+    }
+    .members,
+    .rights {
+      min-width: 0;
+    }
+    .members {
+      padding-right: 7%;
+    }
+    .rights {
+      padding-left: 8%;
+      border-left: 1px solid var(--line);
+    }
+    .row {
+      min-height: 44px;
+    }
+    h2 {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.8px;
+    }
+    #reset,
+    #dismiss {
+      margin-left: auto;
+      color: var(--accent);
+      padding: 8px 12px;
+    }
+    small,
+    p,
+    footer,
+    label,
+    #keys {
+      color: var(--soft);
+      font-size: 14px;
+    }
+    #hint {
+      margin: 2px 0 10px;
+    }
+    #team {
+      font-size: 13px;
+    }
+    .person,
+    .status {
+      width: 100%;
+      text-align: left;
+      justify-content: flex-start;
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 65px;
+      font-size: 16px;
+    }
+    .person + .person,
+    .status + .status {
+      border-top: 1px solid #ffffff0f;
+    }
+    .person span {
+      margin-right: auto;
+      min-width: 0;
+    }
+    .person i {
+      width: 39px;
+      height: 39px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse at 30% 25%, #8d5937, #311e16);
+      border: 1px solid #ffffff30;
+      color: #fff4ea;
+      font:
+        500 20px News,
+        serif;
+      flex: none;
+      padding-top: 4px;
+    }
+    .person:nth-child(3n + 2) i {
+      filter: saturate(0.25);
+    }
+    .person:nth-child(3n) i {
+      filter: hue-rotate(-32deg);
+    }
+    .person small,
+    .status small {
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .person b,
+    .status b {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+      font-size: 13px;
+      flex: none;
+    }
+    .person b:after {
+      content: "";
+      width: 35px;
+      height: 20px;
+      background:
+        radial-gradient(circle at 25px, #29170c 6px, transparent 7px),
+        var(--accent);
+      border-radius: 20px;
+    }
+    .person.out b:after {
+      background:
+        radial-gradient(circle at 10px, #ddd 6px, transparent 7px), #5f5954;
+    }
+    .person.prove b:after,
+    .person:disabled b:after {
+      display: none;
+    }
+    .prove b,
+    #timer,
+    #signed,
+    a,
+    #backup {
+      color: var(--accent);
+    }
+    .status {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 18px;
+      padding: 8px 0;
+    }
+    .status b {
+      min-width: 76px;
+      color: #ffca9d;
+      justify-content: flex-end;
+    }
+    .status b:before {
+      content: "";
+      width: 9px;
+      height: 5px;
+      border: solid currentColor;
+      border-width: 0 0 1.7px 1.7px;
+      transform: rotate(-45deg) translateY(-2px);
+    }
+    .status b.bad:before {
+      transform: none;
+      border: 0;
+      height: 2px;
+      background: currentColor;
+    }
+    .status .bad,
+    #feedback,
+    #notice,
+    #signError {
+      color: var(--bad);
+    }
+    #backup {
+      border: 1px solid var(--line);
+      margin-top: 14px;
+    }
+    #backup:after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translateY(-2px);
+    }
+    #backup[aria-pressed="true"]:after {
+      transform: rotate(225deg);
+    }
+    #timer,
+    #notice,
+    #plan:not(:empty),
+    #invite {
+      display: block;
+      margin-top: 14px;
+    }
+    .notes {
+      margin: 38px 0 20px;
+    }
+    details {
+      border-bottom: 1px solid var(--line);
+    }
+    details[open] {
+      padding-bottom: 20px;
+    }
+    summary {
+      justify-content: space-between;
+      padding: 18px 10px;
+      font-size: 16px;
+      border-radius: 7px;
+    }
+    summary:after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border: solid currentColor;
+      border-width: 0 1px 1px 0;
+      transform: rotate(45deg);
+    }
+    details[open] summary:after {
+      transform: rotate(225deg);
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    footer {
+      padding: 15px 0 36px;
+      font-size: 13px;
+    }
+    .mono p,
+    textarea,
+    #link {
+      font: 13px/1.6 monospace;
+    }
+    #invite {
+      border-top: 1px solid var(--line);
+      padding: 18px 0;
+    }
+    label,
+    input,
+    textarea {
+      display: block;
+      width: 100%;
+      margin: 12px 0;
+    }
+    input,
+    textarea,
+    select {
+      background: #100f0d;
+      border: 1px solid #ffffff55;
+      border-radius: 12px;
+      padding: 10px;
+    }
+    textarea {
+      min-height: 160px;
+      resize: vertical;
+    }
+    #guest {
+      margin: 5vh auto;
+      padding: clamp(18px, 4vw, 48px);
+      width: min(94%, 650px);
+    }
+    #guest button,
+    #guest p,
+    details p,
+    #invite p {
+      margin: 12px 0;
+    }
+    #guest h1 {
+      font-size: 46px;
+      max-width: none;
+    }
+    #challenge {
+      height: 200px;
+    }
+    #load {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+    #load label {
+      min-width: 0;
+      margin: 0;
+    }
+    #load input {
+      margin-bottom: 0;
+    }
+    #load .actions {
+      flex: none;
+    }
+    #dismiss {
+      width: 44px;
+    }
+    #lookup {
+      z-index: 2;
+    }
+    #lookup p {
+      margin-top: 12px;
+    }
+    @media (max-width: 1020px) {
+      #mainWrap {
+        padding: 0 4%;
+      }
+      header {
+        grid-template-columns: 1fr auto auto;
+        gap: 8px;
+      }
+      #help span,
+      nav svg {
+        display: none;
+      }
+      .sky {
+        right: 1%;
+      }
+      .deck {
+        grid-template-columns: 1fr 1fr;
+      }
+      .status {
+        gap: 7px;
+        font-size: 14px;
+      }
+      .members {
+        padding-right: 5%;
+      }
+      .rights {
+        padding-left: 5%;
+      }
+      #begin,
+      #save {
+        padding: 0 12px;
+      }
+      .person {
+        padding: 8px 0;
+      }
+      .person b {
+        font-size: 12px;
+      }
+      #weight {
+        font-size: 11px;
+      }
+      .actions {
+        gap: 6px;
+      }
+      .meta {
+        gap: 6px;
+      }
+      #source {
+        padding-left: 6px;
+      }
+      .stage {
+        min-height: 400px;
+      }
+    }
+    @media (max-width: 760px) {
+      #mainWrap {
+        padding: 0 16px;
+      }
+      header {
+        grid-template-columns: 1fr auto;
+        padding: 18px 0;
+        gap: 16px;
+      }
+      .tools {
+        gap: 0;
+      }
+      nav {
+        grid-row: 2;
+        grid-column: 1/3;
+        justify-self: start;
+        padding: 2px;
+      }
+      nav button {
+        padding: 7px 14px;
+        font-size: 13px;
+      }
+      #open {
+        padding: 8px 12px;
+      }
+      #help {
+        width: 44px;
+      }
+      .brand {
+        font-size: 25px;
+        gap: 4px;
+      }
+      .brand svg {
+        width: 29px;
+        height: 29px;
+      }
+      .stage {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 0 16px;
+        min-height: 0;
+      }
+      .intro {
+        display: contents;
+      }
+      .meta {
+        font-size: 12px;
+      }
+      h1 {
+        font-size: clamp(34px, 9vw, 54px);
+        max-width: none;
+        margin: 18px 0 8px;
+      }
+      #guide {
+        font-size: 14px;
+        max-width: 48ch;
+      }
+      .sky {
+        position: relative;
+        align-self: center;
+        top: 0;
+        right: 0;
+        transform: none;
+        width: min(84vw, 368px);
+        max-width: none;
+        margin: 5px 0 14px;
+      }
+      .intro .actions {
+        order: 3;
+        margin: 0;
+        justify-content: center;
+        gap: 10px;
+      }
+      #timer {
+        order: 4;
+      }
+      .intro .actions button {
+        flex: 1;
+        padding: 0 8px;
+        font-size: 13px;
+        gap: 6px;
+      }
+      #dial {
+        font-size: 40px;
+      }
+      .star {
+        width: 44px;
+        height: 44px;
+      }
+      .star span {
+        font-size: 11px;
+      }
+      .deck {
+        display: block;
+        padding: 14px 16px;
+        border-radius: 20px;
+      }
+      .members,
+      .rights {
+        padding: 0;
+        border: 0;
+      }
+      .rights {
+        padding: 16px 0 8px;
+        border-top: 1px solid var(--line);
+        margin-top: 16px;
+      }
+      #team {
+        font-size: 12px;
+      }
+      #reset {
+        padding: 5px;
+      }
+      .person {
+        gap: 8px;
+      }
+      .person b {
+        gap: 5px;
+      }
+      .status {
+        grid-template-columns: 1fr auto auto;
+      }
+      .row {
+        gap: 8px;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      #load {
+        display: block;
+      }
+      #load .actions {
+        margin-top: 8px;
+      }
+      #lookup {
+        padding: 16px;
+      }
+      .notes {
+        margin-top: 14px;
+      }
+      .sky.dense .star {
+        display: none;
+      }
+      .sky.dense .ticks {
+        border-style: dashed;
+      }
+      #sun {
+        inset: -10%;
+      }
+      .sky {
+        overflow: visible;
+      }
+      .stage {
+        clip-path: inset(-50px -16px -10px);
+      }
+      .tools button {
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 380px) {
+      #help {
+        display: none;
+      }
+      #save svg {
+        display: none;
+      }
+      .person b {
+        max-width: 96px;
+      }
+      .status b {
+        min-width: 60px;
+      }
+      .actions button {
+        font-size: 13px;
+      }
+      .star span {
+        top: 90%;
+      }
+      .star {
+        font-size: 12px;
+      }
+      .deck {
+        padding: 12px;
+      }
+      .person i {
+        width: 30px;
+        height: 30px;
+      }
+      #weight {
+        max-width: 104px;
+        text-align: center;
+      }
+      #dial {
+        font-size: 30px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *:after,
+      *:before {
+        transition: none !important;
+        animation: none !important;
+      }
+      #pointer,
+      .pulse {
+        display: none;
+      }
+    }
+    @media (forced-colors: active) {
+      #pointer {
+        display: none;
+      }
+      body.tracking,
+      body.tracking * {
+        cursor: auto !important;
+      }
+      button {
+        border: 1px solid;
+      }
+    }
+    @media (min-width: 761px) {
+      #result {
+        min-height: 1.9em;
+        max-width: 9ch;
+      }
+      #guide {
+        min-height: 3.1em;
+      }
+      .sky {
+        max-width: 45%;
+      }
+    }
+    @media (max-width: 380px) {
+      #begin:after {
+        display: none;
+      }
+      .intro .actions button {
+        font-size: 12px;
+        padding: 0 6px;
+      }
+    }
+    .deck {
+      background:
+        radial-gradient(ellipse at 75% -8%, #ff8b3724, transparent 46%),
+        linear-gradient(120deg, #ffffff10, #ffffff03), #191614ab;
+      box-shadow:
+        inset 0 1px 0 #ffffff21,
+        inset 0 -1px 0 #ffffff08,
+        0 12px 50px #0005;
+    }
+    .sky {
+      transition: filter 0.25s;
+    }
+    .sky:has(.star.lit) {
+      filter: brightness(1.11);
+    }
+    .star.out:is(:hover, .lit) {
+      border-color: #ffb077;
+      color: #ffca9d;
+    }
+    #source {
+      max-width: 100%;
+    }
+    .star span {
+      pointer-events: none;
+    }
+    .star:not(:hover):not(:focus-visible):not(.lit) span.long {
+      display: none;
+    }
+    #meter {
+      max-width: 155px;
+    }
+    #dial {
+      font-variant-numeric: tabular-nums;
+    }
+    #roster .person.lit {
+      background-color: #ffba7d09;
+    }
+    #roster .person:focus-visible {
+      outline-offset: 0;
+    }
+    #lookup button:disabled {
+      opacity: 0.64;
+    }
+    #timer {
+      color: #ffd2af;
+    }
+    [data-standalone] .sharedOnly {
+      display: none;
+    }
+    #sessionState {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    button:not(.star),
+    summary {
+      border-radius: 9px;
+      transition: background-color 0.15s;
+    }
+    nav {
+      border-radius: 12px;
+    }
+    #open:hover,
+    .primary:hover {
+      transform: none;
+      box-shadow: none;
+      background: #ffca9e;
+    }
+    button:enabled:not(.star):not(.primary):not(#open):hover,
+    summary:hover {
+      background-color: #ffffff12;
+    }
+    .star:is(.lit, :hover, :focus-visible) {
+      box-shadow: none;
+    }
+    .members {
+      scroll-margin: 20px;
+    }
+    #result {
+      font-size: clamp(42px, 5.3vw, 82px);
+      max-width: 12ch;
+    }
+    #roster .person {
+      padding-inline: 6px;
+    }
+    #msg {
+      min-height: 210px;
+    }
+    @media (max-width: 760px) {
+      #result {
+        font-size: clamp(32px, 8.5vw, 46px);
+        max-width: 100%;
+      }
+      .star span {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <body>
+    <section hidden id="guest">
+      <strong class="brand"
+        ><svg viewBox="0 0 42 42" aria-hidden="true">
+          <circle cx="21" cy="21" r="16" />
+          <ellipse
+            cx="21"
+            cy="21"
+            rx="22"
+            ry="6"
+            transform="rotate(-42 21 21)"
+          />
+          <circle cx="33" cy="8" r="3" fill="currentColor" /></svg
+        >Absentee</strong
+      >
+      <h1>Signer check-in</h1>
+      <p id="signed">Checking invitation…</p>
+      <p id="signError" role="alert"></p>
+      <div hidden id="signHere">
+        <p>
+          Confirm the account and signer with the organizer before signing. This
+          is a message only. Never approve a transaction or enter a secret.
+        </p>
+        <label
+          >Attendance message<textarea
+            id="challenge"
+            readonly
+          ></textarea></label
+        ><button class="primary" id="connect">
+          Sign with Varial / Freighter
+        </button>
+        <details open>
+          <summary>Use another SEP-53 signer</summary>
+          <label
+            >Paste a Base64 signature for the exact text above<input
+              id="reply"
+              maxlength="88"
+              autocomplete="off" /></label
+          ><button id="returnProof">Send check-in</button>
+        </details>
+      </div>
+    </section>
+    <div id="mainWrap">
+      <header>
+        <strong class="brand"
+          ><svg viewBox="0 0 42 42" aria-hidden="true">
+            <circle cx="21" cy="21" r="16" />
+            <ellipse
+              cx="21"
+              cy="21"
+              rx="22"
+              ry="6"
+              transform="rotate(-42 21 21)"
+            />
+            <circle cx="33" cy="8" r="3" fill="currentColor" /></svg
+          >Absentee</strong
+        >
+        <nav>
+          <button id="demo">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M12 3 2 8l10 5 10-5z M2 12l10 5 10-5M2 16l10 5 10-5"
+              /></svg
+            >Sample team</button
+          ><button id="testnet">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"
+              /></svg
+            >Testnet
+          </button>
+        </nav>
+        <div class="tools">
+          <button id="help">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1"
+              /></svg
+            ><span>Help</span></button
+          ><button id="open">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 12h14M12 5v14" /></svg
+            >Load account
+          </button>
+        </div>
+      </header>
+      <main>
+        <section id="lookup" hidden>
+          <div class="row">
+            <h2>Load Stellar account</h2>
+            <button id="dismiss" aria-label="Close account form">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M6 6l12 12M6 18 18 6" />
+              </svg>
+            </button>
+          </div>
+          <form id="load">
+            <label
+              >Public Stellar account<input
+                id="addr"
+                placeholder="G…"
+                maxlength="56"
+                autocomplete="off"
+                spellcheck="false"
+                required
+            /></label>
+            <div class="actions">
+              <select id="net" aria-label="Network">
+                <option>Testnet</option>
+                <option>Mainnet</option></select
+              ><button class="primary" id="submit">Read from Horizon</button>
+            </div>
+          </form>
+          <p>
+            Public address only. The selected Horizon service receives this
+            lookup. Switching accounts clears current proofs.
+          </p>
+        </section>
+        <p role="alert" id="notice"></p>
+        <section class="stage">
+          <div class="intro">
+            <div class="meta">
+              <span id="label"></span><span id="source"></span>
+            </div>
+            <h1 id="result" aria-live="polite"></h1>
+            <p id="guide"></p>
+            <div class="actions">
+              <button class="primary" id="begin"></button
+              ><button id="save">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+                >Export report
+              </button>
+            </div>
+            <small id="timer"></small>
+          </div>
+          <div id="skyView" class="sky">
+            <div id="sun"></div>
+            <div class="ticks"></div>
+            <div class="readout">
+              <b id="dial"></b><span id="weight"></span>
+              <div id="meter"></div>
+            </div>
+            <div id="map"></div>
+          </div>
+        </section>
+        <div class="deck">
+          <section id="members" class="members">
+            <div id="sessionState" role="status"></div>
+            <div class="row">
+              <h2>Signers</h2>
+              <small id="team"></small><button id="reset"></button>
+            </div>
+            <p id="hint"></p>
+            <div id="roster"></div>
+
+            <div id="invite" hidden>
+              <h3 id="challengeTitle">Invite this signer</h3>
+              <div class="sharedOnly">
+                <p>
+                  Send only to this signer. The link expires with the drill.
+                  Keep this tab open for automatic updates.
+                </p>
+                <input readonly id="link" aria-label="Invitation link" />
+                <div class="actions">
+                  <button id="copy">Copy invitation</button
+                  ><button id="wallet">Sign with Varial / Freighter</button>
+                </div>
+                <p id="copied"></p>
+              </div>
+              <label
+                >Share this exact message with the selected signer. Ask for a
+                SEP-53 text signature, never a transaction or secret.<textarea
+                  readonly
+                  id="msg"
+                ></textarea></label
+              ><label
+                >Returned signature in Base64<input
+                  id="sig"
+                  maxlength="88"
+                  autocomplete="off" /></label
+              ><button id="verify">Verify response</button>
+              <p id="feedback" role="alert"></p>
+            </div>
+          </section>
+          <section class="rights">
+            <div class="row"><h2>Permissions</h2></div>
+            <div id="outcomes"></div>
+
+            <button id="backup" aria-pressed="false">
+              Model a backup signer
+            </button>
+            <p id="plan"></p>
+          </section>
+        </div>
+        <section class="notes">
+          <details>
+            <summary>Single points of failure</summary>
+            <p id="critical"></p>
+          </details>
+          <details>
+            <summary>Inspect the account snapshot</summary>
+            <div id="keys" class="mono"></div>
+          </details>
+          <details>
+            <summary>Verify the Stellar testnet rehearsal</summary>
+            <div id="proof"></div>
+          </details>
+          <details id="explain">
+            <summary>What the results mean</summary>
+            <p>
+              Classic Stellar accounts only. Assumes the same source for
+              transaction and operation. Payment needs medium weight. Adding a
+              signer needs high weight. Both also need low transaction weight.
+              We check authorization only, not balance, signatures on a
+              transaction, reserves or other account constraints.
+            </p>
+            <p>
+              In a drill, only returned, verified keys count. Silence is not
+              evidence of lost access. Signatures show key control at check-in,
+              not identity or future availability. Reports include public keys
+              and signatures. Keep them private. Refresh the account before
+              relying on changed permissions. A reload in this same tab restores
+              a shared drill until it expires. Closing the tab can lose
+              organizer access. Reports must be exported before expiry.
+              Invitations expire after ten minutes. Encrypted records are
+              scheduled for deletion after one day from the last update. End the
+              drill to delete the record now.
+            </p>
+          </details>
+        </section>
+        <footer>Read only. No private keys or transactions required.</footer>
+      </main>
+    </div>
+    <script src="/wallet.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

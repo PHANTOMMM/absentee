@@ -1,0 +1,13 @@
+{
+  "name": "absentee",
+  "version": "1.0.0",
+  "description": "Stellar treasury signer continuity drills",
+  "scripts": {
+    "test": "node --test test.cjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-base": "15.0.0",
+    "@vercel/blob": "3.0.1"
+  },
+  "private": true
+}
