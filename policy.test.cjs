@@ -55,3 +55,41 @@ test("current quorum only; combine independent wallets, reject changed bodies an
   assert.equal(core.merge(p, signed(b)), 2);
   assert.equal(p.tx.signatures.length, 2);
 });
+test("atomic replacement adds first, refuses implicit, partial or unsafe swaps", () => {
+  const swap = {
+    keys: { [A]: 1, [D]: 0, [C]: 1 },
+    levels: old.levels,
+    replace: D,
+  };
+  assert.throws(
+    () => core.plan(old, { ...swap, replace: null }),
+    /Replace signer/,
+  );
+  assert.throws(
+    () => core.plan(old, { ...swap, keys: { [A]: 1, [D]: 0 } }),
+    /replacement/i,
+  );
+  assert.throws(
+    () => core.plan(old, { ...swap, levels: [1, 2, 3] }),
+    /lockout/,
+  );
+  assert.deepEqual(
+    core
+      .plan(old, swap)
+      .tx.operations.map((o) => [o.signer.ed25519PublicKey, o.signer.weight]),
+    [
+      [C, 1],
+      [D, 0],
+    ],
+  );
+});
+test("return actionable unsigned, malformed and duplicate errors", () => {
+  let p = core.plan(old, draft);
+  assert.throws(() => core.merge(p, "oops"), /Paste/);
+  assert.throws(() => core.merge(p, p.tx.toXDR()), /unsigned/);
+  let t = B.TransactionBuilder.fromXDR(p.tx.toXDR(), B.Networks.TESTNET);
+  t.sign(a);
+  core.merge(p, t.toXDR());
+  assert.throws(() => core.merge(p, t.toXDR()), /already counted/);
+  assert.equal(p.approved.size, 1);
+});

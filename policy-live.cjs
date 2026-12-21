@@ -10,9 +10,9 @@ const B = require("@stellar/stellar-base"),
   });
   assert.ok(r.ok);
   console.log("Friendbot OK");
-  async function apply(keys, levels, signers) {
+  async function apply(keys, levels, signers, replace = null) {
     const old = await core.read(A);
-    let p = core.plan(old, { keys, levels });
+    let p = core.plan(old, { keys, levels, replace });
     for (const signer of signers) {
       const copy = B.TransactionBuilder.fromXDR(
         p.tx.toXDR(),
@@ -35,6 +35,7 @@ const B = require("@stellar/stellar-base"),
   await apply({ [A]: 1, [D]: 1, [C]: 1 }, [1, 2, 2], [a, b]);
   await apply({ [A]: 2, [D]: 1, [C]: 1 }, [1, 2, 3], [b, c]);
   await apply({ [A]: 2, [C]: 1 }, [1, 2, 2], [a, b]);
+  await apply({ [A]: 2, [C]: 0, [D]: 1 }, [1, 2, 2], [a], C);
 })().catch((e) => {
   console.error(e.message.slice(0, 120));
   process.exitCode = 1;

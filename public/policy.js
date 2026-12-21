@@ -32,17 +32,44 @@
       "Signer limit reached.",
     );
     const total = (obj) => Object.values(obj).reduce((a, b) => a + b, 0);
-    requireThat(
-      total(keys) >= Math.max(1, highThreshold) &&
-        total(old.keys) >= Math.max(1, old.levels[0], old.levels[2]),
-      "Insufficient signing power. This would create or preserve a lockout.",
-    );
-    requireThat(
-      Object.keys(keys).filter(
-        (k) => k !== old.id && (old.keys[k] || 0) !== keys[k],
-      ).length <= 1,
-      "Change one external signer at a time.",
-    );
+    const outgoing = draft.replace,
+      issues = [];
+    const changed = [
+      ...new Set([...Object.keys(old.keys), ...Object.keys(keys)]),
+    ].filter((k) => k !== old.id && (old.keys[k] || 0) !== (keys[k] || 0));
+    if (outgoing) {
+      const incoming = changed.find((k) => !old.keys[k] && keys[k] > 0);
+      if (
+        !incoming ||
+        !old.keys[outgoing] ||
+        outgoing === old.id ||
+        keys[outgoing] !== 0 ||
+        changed.length !== 2 ||
+        keys[old.id] !== old.keys[old.id] ||
+        String(levels) !== String(old.levels)
+      )
+        issues.push(
+          "Choose one existing signer and a new replacement key. Leave other weights and thresholds unchanged.",
+        );
+      if (
+        Object.keys(old.keys).filter((k) => k !== old.id && old.keys[k])
+          .length >= 20
+      )
+        issues.push(
+          "No spare signer slot. Replacement requires adding the new key first.",
+        );
+    } else if (changed.length > 1)
+      issues.push(
+        "Change one external signer at a time, or use Replace signer.",
+      );
+    if (
+      total(keys) < Math.max(1, highThreshold) ||
+      total(old.keys) < Math.max(1, old.levels[0], old.levels[2])
+    )
+      issues.push(
+        "Insufficient signing power. This would create or preserve a lockout.",
+      );
+    requireThat(!issues.length, issues.join(" "));
     const builder = new B.TransactionBuilder(new B.Account(old.id, old.seq), {
       fee: "1000",
       networkPassphrase: B.Networks.TESTNET,
@@ -50,6 +77,7 @@
     const changes = [],
       options = {};
     for (const key of new Set([
+      ...Object.keys(keys).filter((k) => !old.keys[k]),
       ...Object.keys(old.keys),
       ...Object.keys(keys),
     ])) {
@@ -86,11 +114,20 @@
       typeof xdr === "string" && xdr.length < 12000,
       "Invalid signed envelope.",
     );
-    const tx = B.TransactionBuilder.fromXDR(xdr, B.Networks.TESTNET),
-      hash = p.tx.hash();
+    let tx;
+    try {
+      tx = B.TransactionBuilder.fromXDR(xdr, B.Networks.TESTNET);
+    } catch {
+      throw Error("Paste the complete signed XDR returned by the wallet.");
+    }
+    const hash = p.tx.hash();
     requireThat(
       tx instanceof B.Transaction && tx.hash().equals(hash),
       "Transaction differs from the reviewed proposal.",
+    );
+    requireThat(
+      tx.signatures.length,
+      "This proposal is unsigned. Sign it first, then paste the wallet result.",
     );
     const added = new Map();
     for (const sig of tx.signatures) {
@@ -107,7 +144,9 @@
     }
     requireThat(
       added.size && (!expected || added.has(expected)),
-      "No new matching approval.",
+      added.size
+        ? "Wrong wallet. Select the requested signing key."
+        : "These approvals were already counted. Ask a different current signer.",
     );
     requireThat(added.size + p.approved.size <= 20, "Too many signatures.");
     for (const [key, sig] of added) {
@@ -224,12 +263,18 @@
   async function confirm(p) {
     const hash = p.tx.hash().toString("hex");
     const r = await request("transactions/" + hash);
-    return (
-      r.hash === hash &&
-      r.successful &&
-      r.source_account === p.old.id &&
-      matches(await read(p.old.id), p.draft)
+    requireThat(
+      r.hash === hash && r.successful && r.source_account === p.old.id,
+      "Receipt not confirmed.",
     );
+    p.ledger = true;
+    const current = await read(p.old.id);
+    requireThat(
+      BigInt(current.seq) >= BigInt(p.tx.sequence),
+      "Account has not caught up yet.",
+    );
+    p.snapshot = current.account;
+    return matches(current, p.draft);
   }
   const api = { plan, merge, read, send, confirm, fresh, matches };
   if (typeof module !== "undefined") module.exports = api;

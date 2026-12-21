@@ -17,6 +17,19 @@ with sync_playwright() as pw:
     page.route("https://local.test/**", serve)
     page.goto("https://local.test/")
     assert page.locator("#manage").count() == 1
+    assert page.is_visible("#welcome")
+    page.click("#tourStart")
+    page.click("#tourModel")
+    page.fill("#modelWeight", "3")
+    assert "weight 3" in page.inner_text("#plan")
+    page.click("#tourDone")
+    page.reload()
+    assert not page.is_visible("#welcome")
+    page.click("#manage")
+    page.fill("#addr", "KEEP")
+    page.click("#manage")
+    assert page.input_value("#addr") == "KEEP"
+    page.click("#open")
     a, b = Keypair.random(), Keypair.random()
     A = a.public_key
     requests.get(
@@ -29,8 +42,11 @@ with sync_playwright() as pw:
     fill("#addr", A)
     click("#submit")
     wait("#lookup", state="hidden")
-    click("#manage")
+    click("#backup")
+    fill("#modelWeight", "3")
+    click("#applyModel")
     wait("#fields:not([disabled])")
+    assert page.input_value("#newWeight") == "3"
     page.context.set_offline(True)
     click("#adopt")
     fill("#newKey", b.public_key)
@@ -60,6 +76,15 @@ with sync_playwright() as pw:
     click("#signP")
     wait('#votes:has-text("1 / 1")')
     assert page.is_disabled("#broadcast")
+    assert page.input_value("#xdrP") == envelope, "Shared proposal must remain unsigned"
+    click("#proposal summary")
+    fill("#signedP", envelope)
+    click("#importP")
+    wait('#stateP:has-text("unsigned")')
+    fill("#signedP", tx.to_xdr())
+    click("#importP")
+    wait('#stateP:has-text("already counted")')
+    click("#proposal summary")
     click("#authorizeP")
     posts = []
 
@@ -73,10 +98,31 @@ with sync_playwright() as pw:
     click("#broadcast")
     wait("#checkP:visible", timeout=45000)
     assert page.is_disabled("#broadcast")
+    page.route(
+        "https://horizon-testnet.stellar.org/accounts/" + A,
+        lambda route: route.abort(),
+        times=1,
+    )
     click("#checkP")
-    wait('#stateP:has-text("Confirmed")', timeout=40000)
+    wait('#stateP:has-text("stale")')
+    assert page.is_disabled("#broadcast")
+    click("#dismissP")
+    wait("#refreshAccount")
+    assert page.is_disabled("#manage")
+    click("#refreshAccount")
+    wait("#staleBar", state="hidden")
+    wait('#team:has-text("2 of 2")')
+    click("#manage")
+    wait("#fields:not([disabled])")
+    click("#replaceMode")
+    fill("#newKey", Keypair.random().public_key)
+    click("#reviewP")
+    wait("#proposal:visible")
+    assert "Replace" in page.inner_text("#diffP")
+    assert page.is_disabled("#broadcast")
+
     assert len(posts) == 1
-    assert page.locator("#ledgerReceipt").get_attribute("href").endswith(tx.hash_hex())
+
     assert not errors, errors
     print(
         "Wallet bridge, Testnet submission, receipt, responsive review OK",

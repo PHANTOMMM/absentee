@@ -63,6 +63,61 @@ function el(tag, text, cls) {
   return n;
 }
 const short = (k) => k.slice(0, 6) + "…" + k.slice(-6);
+let stale = false,
+  tour = 0;
+try {
+  if (localStorage.getItem("abs-guide") === "done") tour = -1;
+} catch {}
+function showTour() {
+  const sample = account.network === "Sample";
+  $("welcome").hidden = !sample || !!drill || tour < 0;
+  $("guideAgain").hidden = !sample || !!drill || tour >= 0;
+  $("tourStart").hidden = tour !== 0;
+  $("tourModel").hidden = tour !== 1;
+  put("tourDone", tour === 2 ? "Finish guide" : "Skip guide");
+  if (tour < 0) return;
+  put(
+    "tourTitle",
+    [
+      "1 / 3 · Try a missing signer",
+      "2 / 3 · Check the permissions",
+      "3 / 3 · Model a recovery",
+    ][tour],
+  );
+  put(
+    "tourText",
+    [
+      "Simulate losing Finance in the sample treasury. No wallet required.",
+      "With Finance absent, payments still work but adding a signer does not. Try a backup to compare.",
+      "Adjust the backup weight under Permissions. To make real Testnet changes, load your own funded account and choose Manage signers.",
+    ][tour],
+  );
+}
+$("tourStart").onclick = () => {
+  tour = 1;
+  active = new Set(["Operations", "Treasury"]);
+  backup = false;
+  render();
+};
+$("tourModel").onclick = () => {
+  tour = 2;
+  backup = true;
+  $("modelWeight").value = 1;
+  render();
+  $("modelWeight").focus();
+};
+$("tourDone").onclick = () => {
+  tour = -1;
+  try {
+    localStorage.setItem("abs-guide", "done");
+  } catch {}
+  showTour();
+};
+$("guideAgain").onclick = () => {
+  tour = 0;
+  sample();
+  $("tourStart").focus();
+};
 let account,
   active,
   backup = false,
@@ -98,6 +153,7 @@ function reset() {
   drill = null;
   selected = null;
   backup = false;
+  $("modelWeight").value = 1;
   active = new Set(account.people.map((p) => p.key));
   $("invite").hidden = true;
   $("sig").value = "";
@@ -109,7 +165,10 @@ function measure() {
   return a;
 }
 function render() {
-  $("manage").disabled = !!drill;
+  showTour();
+  $("manage").disabled = !!drill || stale;
+  $("begin").disabled = stale;
+  $("save").disabled = stale;
   const demo = account.network === "Sample",
     r = measure();
   put(
@@ -278,12 +337,7 @@ function render() {
   );
   $("backup").setAttribute("aria-pressed", String(backup));
   put("backup", backup ? "Close backup model" : "Model a backup signer");
-  put(
-    "plan",
-    backup
-      ? `If an independent backup with weight 1 were already available, weight would be ${r.weight + 1}. ${gap <= 1 ? "Both thresholds would be met." : `Still short by ${gap - 1}.`} This adds signing power. Review trust, signer limits and reserves first. ${r.admin ? "" : "These keys cannot add it now."}`
-      : "",
-  );
+  model();
   tick();
 }
 function expired(d) {
@@ -486,6 +540,56 @@ $("begin").onclick = async () => {
     $("begin").disabled = false;
   }
 };
+function model() {
+  const weight = Number($("modelWeight").value),
+    r = measure(),
+    max = Math.max(...account.people.map((p) => p.w)),
+    gap = Math.max(account.pay, account.admin) - r.weight,
+    needed = Math.max(
+      0,
+      gap + (active.size === account.people.length ? max : 0),
+    ),
+    valid = Number.isInteger(weight) && weight >= 1 && weight <= 255;
+  $("modelTools").hidden = !backup;
+  $("useModel").disabled = !needed;
+  put(
+    "useModel",
+    needed
+      ? "Use " +
+          needed +
+          (active.size === account.people.length
+            ? " for largest loss"
+            : " for this gap")
+      : "No gap to cover",
+  );
+  $("applyModel").hidden =
+    !backup ||
+    !valid ||
+    !!drill ||
+    stale ||
+    account.network !== "Testnet" ||
+    account.id === info.account;
+  put(
+    "plan",
+    !backup
+      ? ""
+      : !valid
+        ? "Choose a whole weight from 1 to 255."
+        : `Backup weight ${weight} would bring available weight to ${r.weight + weight}. ${gap <= weight ? "Both thresholds would be met." : `Still short by ${gap - weight}.`} ${weight >= account.admin ? "This key could manage signers alone. " : ""}${r.admin ? "" : "These keys cannot add it now."}`,
+  );
+}
+$("modelWeight").oninput = model;
+$("useModel").onclick = () => {
+  const gap = Math.max(account.pay, account.admin) - measure().weight;
+  $("modelWeight").value = Math.max(
+    1,
+    gap +
+      (active.size === account.people.length
+        ? Math.max(...account.people.map((p) => p.w))
+        : 0),
+  );
+  model();
+};
 $("backup").onclick = () => {
   backup = !backup;
   render();
@@ -497,6 +601,50 @@ $("open").onclick = () => {
   $("lookup").hidden = false;
   $("addr").focus();
 };
+function installSnapshot(data, id, network) {
+  const {
+    low_threshold: low,
+    med_threshold: medium,
+    high_threshold: high,
+  } = data.thresholds;
+  const valid = (w) => Number.isInteger(w) && w >= 0 && w <= 255;
+  if (
+    data.account_id !== id ||
+    ![low, medium, high].every(valid) ||
+    !Array.isArray(data.signers) ||
+    data.signers.length > 21
+  )
+    throw Error("Invalid account snapshot.");
+  const people = data.signers
+    .map((s) => {
+      if (!valid(s.weight) || s.type !== "ed25519_public_key")
+        throw Error(
+          "Unsupported signer. Only classic Ed25519 keys are supported.",
+        );
+      unpack(s.key);
+      return { key: s.key, w: s.weight, name: short(s.key) };
+    })
+    .filter((p) => p.w);
+  if (
+    !people.length ||
+    new Set(people.map((p) => p.key)).size !== people.length
+  )
+    throw Error("No usable signer set.");
+  account = {
+    network,
+    id,
+    people,
+    low,
+    medium,
+    high,
+    pay: Math.max(1, medium, low),
+    admin: Math.max(1, high, low),
+    at: new Date().toISOString(),
+  };
+  keyring.clear();
+  $("lookup").hidden = true;
+  reset();
+}
 $("load").onsubmit = async (e) => {
   e.preventDefault();
   const n = ++request,
@@ -526,48 +674,7 @@ $("load").onsubmit = async (e) => {
       );
     const data = await res.json();
     if (n !== request) return;
-    const {
-      low_threshold: low,
-      med_threshold: medium,
-      high_threshold: high,
-    } = data.thresholds;
-    const valid = (w) => Number.isInteger(w) && w >= 0 && w <= 255;
-    if (
-      data.account_id !== id ||
-      ![low, medium, high].every(valid) ||
-      !Array.isArray(data.signers) ||
-      data.signers.length > 21
-    )
-      throw Error("Invalid account snapshot.");
-    const people = data.signers
-      .map((s) => {
-        if (!valid(s.weight) || s.type !== "ed25519_public_key")
-          throw Error(
-            "Unsupported signer. Only classic Ed25519 keys are supported.",
-          );
-        unpack(s.key);
-        return { key: s.key, w: s.weight, name: short(s.key) };
-      })
-      .filter((p) => p.w);
-    if (
-      !people.length ||
-      new Set(people.map((p) => p.key)).size !== people.length
-    )
-      throw Error("No usable signer set.");
-    account = {
-      network,
-      id,
-      people,
-      low,
-      medium,
-      high,
-      pay: Math.max(1, medium, low),
-      admin: Math.max(1, high, low),
-      at: new Date().toISOString(),
-    };
-    keyring.clear();
-    $("lookup").hidden = true;
-    reset();
+    installSnapshot(data, id, network);
   } catch (err) {
     if (n === request)
       put(

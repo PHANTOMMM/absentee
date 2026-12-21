@@ -1207,6 +1207,81 @@
       cursor: not-allowed;
       opacity: 0.55;
     }
+    #welcome,
+    #staleBar {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(115deg, #291b13, #12110f);
+      margin: 16px 0;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    #welcome p {
+      margin: 5px 0;
+      color: var(--soft);
+      font-size: 0.92rem;
+    }
+    #welcome strong,
+    #staleBar strong,
+    #nextApproval {
+      color: var(--accent);
+    }
+    .steps,
+    #modelTools {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    #modelTools {
+      margin: 14px 0;
+    }
+    #modelWeight {
+      width: 82px;
+      margin-left: 10px;
+    }
+    #manage,
+    #applyModel,
+    #useModel,
+    .steps button,
+    #guideAgain,
+    #refreshAccount {
+      white-space: normal;
+      height: auto;
+      min-height: 44px;
+      max-width: 100%;
+    }
+    #tourStart,
+    #tourModel,
+    #applyModel,
+    #refreshAccount {
+      background: var(--accent);
+      color: #22150b;
+    }
+    #swapPanel select {
+      display: block;
+      width: 100%;
+      margin: 12px 0;
+    }
+    #oldAddress {
+      color: var(--accent);
+    }
+    #guideAgain {
+      margin-right: 12px;
+    }
+    #staleBar {
+      position: sticky;
+      top: 8px;
+      z-index: 6;
+    }
+    #editor #signersP {
+      white-space: pre-line;
+      font-family: monospace;
+    }
   </style>
   <body>
     <section hidden id="guest">
@@ -1295,6 +1370,24 @@
         </div>
       </header>
       <main>
+        <aside id="welcome" hidden>
+          <div>
+            <strong id="tourTitle">New here? Try a signer loss.</strong>
+            <p id="tourText">
+              Use the sample to see what happens if Finance goes missing. No
+              wallet needed.
+            </p>
+          </div>
+          <div class="steps">
+            <button id="tourStart">Simulate absence</button
+            ><button id="tourModel" hidden>Try a backup</button
+            ><button id="tourDone">Skip guide</button>
+          </div>
+        </aside>
+        <aside id="staleBar" hidden role="alert">
+          <strong id="staleText"></strong
+          ><button id="refreshAccount">Refresh account</button>
+        </aside>
         <section id="lookup" hidden>
           <div class="row">
             <h2>Load Stellar account</h2>
@@ -1400,7 +1493,18 @@
             <button id="backup" aria-pressed="false">
               Model a backup signer
             </button>
-            <p id="plan"></p>
+            <div id="modelTools" hidden>
+              <label
+                >Backup weight<input
+                  type="number"
+                  id="modelWeight"
+                  min="1"
+                  max="255"
+                  value="1" /></label
+              ><button id="useModel"></button>
+            </div>
+            <p id="plan" aria-live="polite"></p>
+            <button hidden id="applyModel">Use in Testnet editor</button>
             <button id="manage">Manage signers · Testnet</button>
           </section>
         </div>
@@ -1441,6 +1545,7 @@
           </details>
         </section>
         <footer>
+          <button id="guideAgain">Replay guide</button>
           Drills are read only. Account changes require a separate Testnet
           transaction.
         </footer>
@@ -1458,15 +1563,28 @@
         signatures. Never paste a secret key.
       </p>
       <fieldset id="fields" disabled>
-        <h3>Signer weights</h3>
-        <p>
-          Change one external key per transaction. Set its weight to 0 to remove
-          it. The master key cannot be disabled here.
-        </p>
-        <div id="existingP"></div>
-        <h3>Independent backup</h3>
-        <p id="suggest"></p>
-        <button id="adopt">Use backup weight</button>
+        <button id="replaceMode" hidden>Replace signer</button>
+        <div id="swapPanel" hidden>
+          <h3>Replace a signer</h3>
+          <label>Outgoing signer<select id="outgoing"></select></label
+          ><code id="oldAddress"></code>
+          <p>
+            The new key is added before the old one is removed, in one
+            transaction. Other weights and thresholds stay unchanged. Verify the
+            new key with its owner first.
+          </p>
+        </div>
+        <div id="regular">
+          <h3>Signer weights</h3>
+          <p>
+            Change one external key per transaction. Set its weight to 0 to
+            remove it. The master key cannot be disabled here.
+          </p>
+          <div id="existingP"></div>
+          <h3>Independent backup</h3>
+          <p id="suggest"></p>
+          <button id="adopt">Use backup weight</button>
+        </div>
         <label
           >New public key<input
             id="newKey"
@@ -1481,32 +1599,40 @@
             max="255"
             value="1"
         /></label>
-        <h3>Thresholds</h3>
-        <div class="levels">
-          <label>Low<input id="lowP" type="number" /></label
-          ><label>Medium<input id="mediumP" type="number" /></label
-          ><label>High<input id="highP" type="number" /></label>
+        <div id="thresholdBlock">
+          <h3>Thresholds</h3>
+          <div class="levels">
+            <label>Low<input id="lowP" type="number" /></label
+            ><label>Medium<input id="mediumP" type="number" /></label
+            ><label>High<input id="highP" type="number" /></label>
+          </div>
+          <p>
+            Low covers basic authorization, medium includes payments, high
+            includes signer management. Lower values can grant more access.
+          </p>
         </div>
-        <p>
-          Low covers basic authorization, medium includes payments, high
-          includes signer management. Lower values can grant more access.
-        </p>
         <button id="reviewP" class="primary">Review changes</button>
       </fieldset>
       <section id="proposal" hidden>
         <h3>Before → after</h3>
         <pre id="diffP"></pre>
-        <p id="votes"></p>
+        <p id="votes" aria-live="polite"></p>
+        <p id="nextApproval"></p>
         <p id="signersP"></p>
         <button id="signP">Sign with wallet</button>
         <details>
-          <summary>Collect other wallet signatures</summary>
+          <summary>Collect approvals from other wallets</summary>
           <p>
             Send this envelope privately to current approvers. Each must review
             the account, network, changes and hash in their wallet before
             signing. Anyone holding enough signatures can submit before expiry.
           </p>
-          <label>Proposal XDR<textarea id="xdrP" readonly></textarea></label
+          <label
+            >Unsigned proposal XDR<textarea
+              id="xdrP"
+              readonly
+            ></textarea></label
+          ><button id="copyProposal">Copy proposal</button
           ><label
             >Returned signed XDR<textarea
               id="signedP"

@@ -2,6 +2,44 @@
   const dialog = $("editor"),
     levels = ["lowP", "mediumP", "highP"],
     say = (t) => put("stateP", t);
+  let replacing = false,
+    carry = null,
+    pending = null;
+  function mode(on) {
+    replacing = on;
+    $("regular").hidden = $("thresholdBlock").hidden = on;
+    $("swapPanel").hidden = !on;
+    put("replaceMode", on ? "Cancel replacement" : "Replace signer");
+    if (on) {
+      $("outgoing").onchange();
+      $("newKey").value = "";
+      $("newKey").focus();
+    } else {
+      $("newKey").value = "";
+      $("newWeight").value = 1;
+    }
+  }
+  $("replaceMode").onclick = () => mode(!replacing);
+  $("outgoing").onchange = () => {
+    const key = $("outgoing").value;
+    put("oldAddress", key);
+    $("newWeight").value = old.keys[key];
+  };
+  $("applyModel").onclick = () => {
+    if (!$("applyModel").hidden && !busy) {
+      carry = Number($("modelWeight").value);
+      $("manage").click();
+    }
+  };
+  $("copyProposal").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($("xdrP").value);
+      say("Proposal copied. Share privately with a current signer.");
+    } catch {
+      $("xdrP").select();
+      say("Select Copy to share the proposal privately.");
+    }
+  };
   let old,
     p,
     busy = false,
@@ -27,6 +65,7 @@
     $("broadcast").disabled =
       busy || !p || p.sent || votes < p.need || !$("authorizeP").checked;
     $("checkP").hidden = !p?.sent || verified;
+    put("checkP", p?.ledger ? "Refresh account" : "Check receipt");
   }
   function act(id, fn) {
     $(id).onclick = async () => {
@@ -71,11 +110,14 @@
   };
   $("dismissP").onclick = () => dialog.close();
   act("manage", async () => {
+    const modeled = carry;
+    carry = null;
+    guard(!stale, "Refresh this account first.");
     guard(!drill, "End the drill first.");
     if (account.network !== "Testnet" || account.id === info.account) {
       if ($("lookup").hidden) $("open").click();
       $("net").value = "Testnet";
-      $("addr").value = "";
+      if ($("addr").value === info.account) $("addr").value = "";
       put(
         "notice",
         "Load your own Testnet account to manage signing authority. The preset has no available keys.",
@@ -96,8 +138,18 @@
       "Settings changed. Reload the account.",
     );
     old = latest;
+    const external = Object.keys(old.keys).filter(
+      (k) => k !== old.id && old.keys[k],
+    );
+    $("replaceMode").hidden = !external.length;
+    $("outgoing").replaceChildren(
+      ...external.map(
+        (k) => new Option(short(k) + " · weight " + old.keys[k], k),
+      ),
+    );
+    mode(false);
     $("newKey").value = "";
-    $("newWeight").value = 1;
+    $("newWeight").value = modeled || 1;
     rows = Object.entries({ ...{ [old.id]: 0 }, ...old.keys }).map(([k, w]) => {
       let label = el("label", "", "keyRow"),
         code = el("code", (k === old.id ? "Master · " : "") + k),
@@ -123,10 +175,22 @@
     );
     $("adopt").textContent = "Use backup weight " + suggestion;
     $("adopt").onclick = () => {
+      if (!replacing) {
+        $("modelWeight").value = suggestion;
+        backup = true;
+        model();
+      }
       $("newWeight").value = suggestion;
       $("newKey").focus();
     };
-    say("");
+    if (modeled) {
+      $("newKey").focus();
+      say(
+        "Modeled weight " +
+          modeled +
+          " applied. Enter an independent public key.",
+      );
+    } else say("");
   });
   function number(field) {
     guard(
@@ -137,27 +201,56 @@
   }
   function update() {
     put("votes", `${votes} / ${p.need} current signing weight approved`);
-    put("signersP", [...p.approved].join(" · "));
-    $("xdrP").value = p.tx.toXDR();
+    put(
+      "signersP",
+      Object.entries(p.old.keys)
+        .filter(([, w]) => w > 0)
+        .map(
+          ([k, w]) =>
+            (p.approved.has(k) ? "Approved" : "Waiting") +
+            " · " +
+            w +
+            " · " +
+            short(k),
+        )
+        .join("\n"),
+    );
+    put(
+      "nextApproval",
+      votes >= p.need
+        ? "Enough weight. Review the keys and confirm below."
+        : `Need ${p.need - votes} more weight. Sign here or copy the proposal for another current signer.`,
+    );
+    $("xdrP").value = p.unsigned;
     $("signedP").value = "";
     $("authorizeP").checked = false;
     say("");
   }
   act("reviewP", async () => {
-    const keys = Object.fromEntries(rows.map(([k, f]) => [k, number(f)])),
+    const keys = replacing
+        ? { ...old.keys, [$("outgoing").value]: 0 }
+        : Object.fromEntries(rows.map(([k, f]) => [k, number(f)])),
       key = $("newKey").value.trim();
+    guard(!replacing || key, "Enter the replacement public key.");
     if (key) {
       guard(
-        StellarBase.StrKey.isValidEd25519PublicKey(key) && !(key in keys),
+        StellarBase.StrKey.isValidEd25519PublicKey(key) &&
+          !(key in keys) &&
+          key !== old.id,
         "Enter a different valid G address.",
       );
       keys[key] = number($("newWeight"));
       guard(keys[key] > 0, "New weight must be positive.");
     }
-    const draft = { keys, levels: levels.map((id) => number($(id))) };
+    const draft = {
+      keys,
+      levels: replacing ? old.levels : levels.map((id) => number($(id))),
+      replace: replacing ? $("outgoing").value : null,
+    };
     let next = Policy.plan(old, draft);
     const reserve = await Policy.fresh(next);
     p = next;
+    p.unsigned = p.tx.toXDR();
     $("ledgerReceipt").href =
       "https://horizon-testnet.stellar.org/transactions/" +
       p.tx.hash().toString("hex");
@@ -166,6 +259,9 @@
     put(
       "diffP",
       [
+        ...(replacing
+          ? ["Replace signer · Add new key, then remove old key atomically."]
+          : []),
         ...p.changes.map((c) => `${c.key} : ${c.before} → ${c.weight}`),
         ...["Low", "Medium", "High"].map(
           (l, i) => l + ": " + old.levels[i] + " → " + draft.levels[i],
@@ -246,14 +342,62 @@
     votes = Policy.merge(p, $("signedP").value.trim());
     update();
   });
-  async function receipt() {
-    guard(await Policy.confirm(p), "Ledger and account state not confirmed.");
-    verified = true;
-    say("Confirmed on Testnet. Close to see your updated account.");
-    $("addr").value = old.id;
-    $("net").value = "Testnet";
-    $("load").requestSubmit();
+  function lock(on) {
+    stale = on;
+    $("staleBar").hidden = !on;
+    for (const id of [
+      "manage",
+      "save",
+      "begin",
+      "open",
+      "demo",
+      "testnet",
+      "submit",
+      "applyModel",
+    ])
+      $(id).disabled = on;
+    document.querySelector(".deck").inert = on;
+    document.querySelector(".stage").hidden = on;
   }
+  async function receipt() {
+    const proposal = p || pending;
+    try {
+      const exact = await Policy.confirm(proposal);
+      guard(
+        exact ||
+          BigInt(proposal.snapshot.sequence) > BigInt(proposal.tx.sequence),
+        "Account is still updating.",
+      );
+      installSnapshot(proposal.snapshot, proposal.old.id, "Testnet");
+      lock(false);
+      pending = null;
+      verified = true;
+      const note = exact
+        ? "Confirmed on Testnet. Dashboard updated."
+        : "Confirmed on Testnet. Showing newer account settings.";
+      say(note);
+      put("notice", note);
+    } catch (err) {
+      if (!proposal.ledger) throw err;
+      pending = proposal;
+      lock(true);
+      const msg =
+        "Confirmed on Testnet. Dashboard stale. Refresh the account, do not resubmit.";
+      put("staleText", msg);
+      say(msg);
+    }
+  }
+  $("refreshAccount").onclick = async () => {
+    if (!pending || busy) return;
+    busy = true;
+    $("refreshAccount").disabled = true;
+    try {
+      await receipt();
+    } finally {
+      busy = false;
+      $("refreshAccount").disabled = false;
+    }
+  };
   act("broadcast", async () => {
     guard($("authorizeP").checked, "Confirm first.");
     say("Submitting once. Keep this tab open.");
