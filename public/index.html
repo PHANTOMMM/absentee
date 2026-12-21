@@ -1101,6 +1101,112 @@
         font-size: 10px;
       }
     }
+    #manage {
+      margin-top: 16px;
+      color: var(--accent);
+      border: 1px solid var(--line);
+    }
+    #editor {
+      width: min(590px, 96vw);
+      max-height: 92dvh;
+      background: linear-gradient(150deg, #302016, #14110f 32%);
+      color: var(--ink);
+      border: 1px solid #ffbb8840;
+      border-radius: 22px;
+      padding: clamp(16px, 4vw, 32px);
+      overflow-wrap: anywhere;
+      overscroll-behavior: contain;
+    }
+    #editor::backdrop {
+      background: #080604cc;
+      backdrop-filter: blur(8px);
+    }
+    #editor .cap,
+    #editor .levels,
+    #editor .keyRow,
+    #editor .ack {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between;
+    }
+    #editor .cap strong {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+    }
+    #editor h2 {
+      font: 400 2.3rem News;
+      margin: 18px 0 8px;
+    }
+    #editor h3 {
+      margin: 22px 0 8px;
+    }
+    #editor fieldset {
+      margin: 0;
+      border: 0;
+      padding: 0;
+      min-width: 0;
+    }
+    #editor p,
+    #editor label {
+      display: block;
+      color: var(--soft);
+      font-size: 0.94rem;
+      line-height: 1.55;
+      margin: 12px 0;
+    }
+    #editor code,
+    #editor pre {
+      display: block;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 0.85rem/1.6 monospace;
+    }
+    #editor input:not([type="checkbox"]),
+    #editor textarea {
+      width: 100%;
+      min-width: 0;
+      font-size: 1rem;
+      margin-top: 5px;
+      padding: 10px;
+      height: auto;
+    }
+    #editor .keyRow input {
+      width: 76px;
+      flex: none;
+    }
+    #editor .levels label {
+      min-width: 0;
+      flex: 1;
+    }
+    #editor .ack input {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent);
+    }
+    #editor button {
+      max-width: 100%;
+      white-space: normal;
+      height: auto;
+      min-height: 44px;
+    }
+    #editor #stateP {
+      position: sticky;
+      bottom: 0;
+      background: #241912;
+      color: var(--accent);
+      padding: 10px;
+      border-radius: 10px;
+    }
+    #editor textarea {
+      min-height: 90px;
+    }
+    #editor :disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
   </style>
   <body>
     <section hidden id="guest">
@@ -1295,6 +1401,7 @@
               Model a backup signer
             </button>
             <p id="plan"></p>
+            <button id="manage">Manage signers · Testnet</button>
           </section>
         </div>
         <section class="notes">
@@ -1333,10 +1440,103 @@
             </p>
           </details>
         </section>
-        <footer>Read only. No private keys or transactions required.</footer>
+        <footer>
+          Drills are read only. Account changes require a separate Testnet
+          transaction.
+        </footer>
       </main>
     </div>
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <div class="cap">
+        <strong>STELLAR TESTNET · ACCOUNT CHANGE</strong
+        ><button id="dismissP">Close</button>
+      </div>
+      <h2 id="editorTitle">Signing authority</h2>
+      <code id="sourceP"></code>
+      <p>
+        This changes the account on Testnet. Drills never request transaction
+        signatures. Never paste a secret key.
+      </p>
+      <fieldset id="fields" disabled>
+        <h3>Signer weights</h3>
+        <p>
+          Change one external key per transaction. Set its weight to 0 to remove
+          it. The master key cannot be disabled here.
+        </p>
+        <div id="existingP"></div>
+        <h3>Independent backup</h3>
+        <p id="suggest"></p>
+        <button id="adopt">Use backup weight</button>
+        <label
+          >New public key<input
+            id="newKey"
+            autocomplete="off"
+            placeholder="G…"
+            maxlength="56" /></label
+        ><label
+          >New signer weight<input
+            id="newWeight"
+            type="number"
+            min="1"
+            max="255"
+            value="1"
+        /></label>
+        <h3>Thresholds</h3>
+        <div class="levels">
+          <label>Low<input id="lowP" type="number" /></label
+          ><label>Medium<input id="mediumP" type="number" /></label
+          ><label>High<input id="highP" type="number" /></label>
+        </div>
+        <p>
+          Low covers basic authorization, medium includes payments, high
+          includes signer management. Lower values can grant more access.
+        </p>
+        <button id="reviewP" class="primary">Review changes</button>
+      </fieldset>
+      <section id="proposal" hidden>
+        <h3>Before → after</h3>
+        <pre id="diffP"></pre>
+        <p id="votes"></p>
+        <p id="signersP"></p>
+        <button id="signP">Sign with wallet</button>
+        <details>
+          <summary>Collect other wallet signatures</summary>
+          <p>
+            Send this envelope privately to current approvers. Each must review
+            the account, network, changes and hash in their wallet before
+            signing. Anyone holding enough signatures can submit before expiry.
+          </p>
+          <label>Proposal XDR<textarea id="xdrP" readonly></textarea></label
+          ><label
+            >Returned signed XDR<textarea
+              id="signedP"
+              maxlength="12000"
+              autocomplete="off"
+            ></textarea></label
+          ><button id="importP">Verify approval</button>
+        </details>
+        <label class="ack"
+          ><input type="checkbox" id="authorizeP" />I verified the keys and
+          their owners, thresholds, fee and recovery access. Submit these
+          Testnet changes.</label
+        >
+        <button id="broadcast" class="primary" disabled>
+          Submit to Testnet
+        </button>
+        <button id="editP">Edit draft</button
+        ><button id="checkP" hidden>Check receipt</button>
+        <p>
+          <a id="ledgerReceipt" target="_blank" rel="noopener noreferrer"
+            >Testnet ledger receipt (after submission)</a
+          >
+        </p>
+      </section>
+      <p role="status" id="stateP"></p>
+    </dialog>
+    <script src="/stellar.js"></script>
+    <script src="/policy.js"></script>
     <script src="/wallet.js"></script>
     <script src="/app.js"></script>
+    <script src="/editor.js"></script>
   </body>
 </html>

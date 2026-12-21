@@ -109,6 +109,7 @@ function measure() {
   return a;
 }
 function render() {
+  $("manage").disabled = !!drill;
   const demo = account.network === "Sample",
     r = measure();
   put(

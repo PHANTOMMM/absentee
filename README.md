@@ -2,7 +2,15 @@
 
 [Open the live rehearsal](https://absentee-drab.vercel.app/)
 
-Can your treasury still pay its vendors but no longer replace a signer? Absentee lets a Stellar account administrator rehearse that failure before an emergency. A public account shows who *could* sign. A timed attendance message checks which keys actually respond. The website never asks for a seed phrase, submits a transaction or changes your account.
+Can your treasury still pay its vendors but no longer replace a signer? Absentee lets a Stellar account administrator rehearse that failure before an emergency. A public account shows who *could* sign. A timed attendance message checks which keys actually respond. Drills never change accounts. A separate Testnet editor can submit wallet-authorized changes. Mainnet is read-only. Never enter private keys.
+
+## Manage signers (Testnet only)
+
+Load your own funded Testnet account, not the preset. In Permissions choose **Manage signers · Testnet**. Edit one external signer at a time (zero removes it), change master weight without disabling it, or set ordered low, medium and high thresholds. The backup suggestion calculates the extra weight needed after losing the largest current signer, assuming unchanged thresholds. It does not verify custody or independence. Check the final warnings and verify every key with its owner before approval.
+
+Review Set Options operations, reserves, fee, transaction hash and ten-minute expiry. Sign in a compatible wallet. For additional current signers, share the proposed XDR privately, have each review and sign the same transaction in a trusted wallet and import their signed XDR. Existing signing power must meet current authorization requirements. No attendance signatures count. Anyone with sufficient signatures can broadcast the envelope until expiry, even if you close the editor. Save the hash before submitting. Approve the final confirmation, submit once, and use Check receipt if the response is lost. No persistent transaction history is stored by Absentee. Changes may be irreversible; verify the resulting ledger settings and rerun a drill.
+
+`node policy-live.cjs` runs disposable Testnet signer addition, backup, weight change, threshold change and removal. `python policy_ui.py` uses local assets, a simulated wallet extension with real disposable signatures, and live Testnet to check offline recovery and a lost acknowledgement. No installed wallet or Mainnet changes were tested. Browser Stellar Base is copied from the locked @stellar/stellar-base distribution.
 
 ![Completed three-signer Testnet rehearsal](shots/drill.png)
 

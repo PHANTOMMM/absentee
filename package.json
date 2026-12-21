@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Stellar treasury signer continuity drills",
   "scripts": {
-    "test": "node --test test.cjs"
+    "test": "node --test test.cjs policy.test.cjs"
   },
   "dependencies": {
     "@stellar/stellar-base": "15.0.0",
