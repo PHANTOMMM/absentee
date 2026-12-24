@@ -12,7 +12,7 @@ Review Set Options operations, reserves, fee, transaction hash and ten-minute ex
 
 `node policy-live.cjs` runs disposable Testnet signer addition, backup, weight change, threshold change and removal. `python policy_ui.py` uses local assets, a simulated wallet extension with real disposable signatures, and live Testnet to check offline recovery and a lost acknowledgement. No installed wallet or Mainnet changes were tested. Browser Stellar Base is copied from the locked @stellar/stellar-base distribution.
 
-![Completed three-signer Testnet rehearsal](shots/drill.png)
+![Sample treasury showing the effect of one missing signer](shots/drill.png)
 
 ## Judge walkthrough
 

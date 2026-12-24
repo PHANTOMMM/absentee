@@ -79,15 +79,15 @@ function showTour() {
   put(
     "tourTitle",
     [
-      "1 / 3 · Try a missing signer",
-      "2 / 3 · Check the permissions",
-      "3 / 3 · Model a recovery",
+      "1 of 3   /   What if Finance is away?",
+      "2 of 3   /   Check the permissions",
+      "3 of 3   /   Model a recovery",
     ][tour],
   );
   put(
     "tourText",
     [
-      "Simulate losing Finance in the sample treasury. No wallet required.",
+      "Try a practice run with this sample team. No wallet needed.",
       "With Finance absent, payments still work but adding a signer does not. Try a backup to compare.",
       "Adjust the backup weight under Permissions. To make real Testnet changes, load your own funded account and choose Manage signers.",
     ][tour],
@@ -165,6 +165,11 @@ function measure() {
   return a;
 }
 function render() {
+  put(
+    "accountTitle",
+    account.network === "Sample" ? "Meridian" : short(account.id),
+  );
+  $("roster").classList.toggle("many", account.people.length > 3);
   showTour();
   $("manage").disabled = !!drill || stale;
   $("begin").disabled = stale;
@@ -176,10 +181,8 @@ function render() {
     demo
       ? "Sample treasury"
       : account.network +
-          " / " +
-          short(account.id) +
-          " / snapshot " +
-          account.at,
+          " • Snapshot " +
+          new Date(account.at).toLocaleTimeString(),
   );
   put("dial", r.weight + " / " + totalWeight());
 
@@ -198,7 +201,7 @@ function render() {
       ? demo
         ? "Practice drill. Click a role to sign with a temporary key on this device."
         : "Select a signer and share their private link. Verified replies appear here automatically."
-      : "Select a signer to simulate their absence.",
+      : "Toggle a signer to simulate an absence.",
   );
   put(
     "sessionState",
@@ -210,7 +213,7 @@ function render() {
           : "Signed drill in progress"
       : " ",
   );
-  put("label", drill ? "Signed check-ins" : "Availability simulation");
+  put("label", drill ? "Signed check-ins" : "Access simulation");
   put(
     "team",
     `${active.size} of ${account.people.length} ${drill ? "verified" : "present"}`,
@@ -243,8 +246,8 @@ function render() {
           ? on
             ? "Verified"
             : demo
-              ? "Sign locally"
-              : "Get challenge"
+              ? "Check in"
+              : "Invite"
           : on
             ? "Present"
             : "Absent",
@@ -265,6 +268,7 @@ function render() {
       render();
       $("roster").children[i].focus({ preventScroll: true });
     };
+    b.dataset.slot = i;
     $("roster").append(b);
     const s = el("span", "", on ? "" : "gone");
     s.style.flex = p.w;
@@ -288,7 +292,7 @@ function render() {
           "."
       : "No individual absence removes a currently achievable permission from the full team.",
   );
-  put("weight", (drill ? "verified" : "available") + " signing weight");
+  put("weight", (drill ? "Verified" : "Available") + " signing weight");
   put(
     "result",
     drill && !active.size
@@ -316,9 +320,10 @@ function render() {
         r[op] ? "" : "bad",
       ),
     );
+    div.classList.toggle("miss", !r[op]);
     $("outcomes").append(div);
   }
-  orbit();
+  drawFlow();
   let gap = Math.max(0, account.pay - r.weight, account.admin - r.weight);
   put(
     "guide",
@@ -333,7 +338,7 @@ function render() {
           (drill
             ? "Unverified does not mean unavailable."
             : "Restore a signer or test a contingency plan.")
-        : "These keys meet the signing requirements for payments and adding a signer.",
+        : "Enough weight to pay and add a signer.",
   );
   $("backup").setAttribute("aria-pressed", String(backup));
   put("backup", backup ? "Close backup model" : "Model a backup signer");
@@ -905,49 +910,130 @@ async function guest(ticket) {
 function totalWeight() {
   return account.people.reduce((sum, p) => sum + p.w, 0);
 }
-function orbit() {
-  const count = account.people.length,
-    ratio = measure().weight / totalWeight();
-  $("sun").style.filter =
-    `brightness(${0.32 + 0.68 * ratio}) saturate(${0.17 + ratio * 0.83})`;
-  $("skyView").classList.toggle("dense", count > 8);
-  $("dial").style.fontSize = totalWeight() > 99 ? "clamp(19px,2.4vw,36px)" : "";
-  const oldIndex = [...$("map").children].indexOf(document.activeElement);
-  $("map").replaceChildren();
-  account.people.forEach((p, i) => {
-    const t = (i / count - 0.19) * Math.PI * 2;
-    const node = el(
-      "button",
-      account.network === "Sample" ? p.name[0] : String(i + 1),
-      "star" + (active.has(p.key) ? "" : " out"),
+// Layout the connections from the actual control positions, including wrapped labels.
+const chart = document.querySelector(".chart");
+function drawFlow() {
+  const svg = $("flow"),
+    box = svg.getBoundingClientRect();
+  if (!box.width || !account) return;
+  const vertical = matchMedia("(max-width:760px)").matches;
+
+  const rect = (n) => {
+    const r = n.getBoundingClientRect();
+    return vertical
+      ? [r.top - box.top, r.left - box.left, r.height, r.width]
+      : [r.left - box.left, r.top - box.top, r.width, r.height];
+  };
+  const [x, y, w, height] = rect(document.querySelector(".hub"));
+  const xy = (u, v) => (vertical ? `${v} ${u}` : `${u} ${v}`);
+  function make(type, attrs, parent = svg) {
+    const n = document.createElementNS("http://www.w3.org/2000/svg", type);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    parent.append(n);
+    return n;
+  }
+  svg.replaceChildren();
+  let defs = make("defs", {});
+  function ribbon(left, i, n, u, v, to, target, size, col, on) {
+    const path = (a, b) =>
+      `M${xy(u, v + a)} C${xy(u + (to - u) * 0.48, v + a)} ${xy(u + (to - u) * 0.52, target + b)} ${xy(to, target + b)}`;
+    const g = make("g", left ? { "data-slot": i } : {});
+    if (!on) {
+      make(
+        "path",
+        {
+          d: path(0, 0),
+          fill: "none",
+          stroke: "#797989",
+          "stroke-dasharray": "4 5",
+          "stroke-width": 1.6,
+        },
+        g,
+      );
+      return;
+    }
+    const grad = make(
+      "linearGradient",
+      {
+        id: "ink" + left + i,
+        gradientUnits: "userSpaceOnUse",
+        x1: vertical ? 0 : u,
+        y1: vertical ? u : 0,
+        x2: vertical ? 0 : to,
+        y2: vertical ? to : 0,
+      },
+      defs,
     );
-    node.style.left = 50 + 39 * Math.cos(t) + "%";
-    node.style.top = 50 + 39 * Math.sin(t) + "%";
-    node.append(
-      el(
-        "span",
-        p.name,
-        account.network !== "Sample" && p.name.length > 6 ? "long" : "",
-      ),
+    (left ? [col, "#7455ed"] : ["#7455ed", col]).forEach((color, j) =>
+      make("stop", { offset: j * 100 + "%", "stop-color": color }, grad),
     );
-    node.dataset.slot = i;
-    const control = $("roster").children[i];
-    control.dataset.slot = i;
-    node.disabled = control.disabled;
-    node.setAttribute(
-      "aria-label",
-      p.name + ", " + control.querySelector("b").textContent,
-    );
-    if (!drill) node.setAttribute("aria-pressed", String(active.has(p.key)));
-    node.onclick = () => {
-      control.click();
-      if (!drill) $("map").children[i]?.focus({ preventScroll: true });
-    };
-    $("map").append(node);
-  });
-  if (oldIndex >= 0)
-    $("map").children[oldIndex]?.focus({ preventScroll: true });
+    const lines = Math.ceil(size / 2.2);
+    for (let j = 0; j <= lines; j++) {
+      const a = (j / lines - 0.5) * size,
+        b = a * 0.82;
+      make(
+        "path",
+        {
+          d: left ? path(a, b) : path(b, a),
+          fill: "none",
+          stroke: `url(#${grad.id}) ${col}`,
+          "stroke-width": j === 0 || j === lines ? 1.4 : 1,
+          opacity: 0.55 + (0.44 * j) / lines,
+        },
+        g,
+      );
+    }
+  }
+  const colors = ["#5252eb", "#9f60ea", "#1487b5", "#d44893", "#3e65a8"];
+  for (const left of [true, false]) {
+    const list = [...(left ? $("roster") : $("outcomes")).children],
+      n = list.length;
+    const weights = left ? account.people.map((p) => p.w) : [1, 1],
+      sum = weights.reduce((v, k) => v + k, 0);
+    const spread = height * 0.84;
+    let cursor = y + (height - spread) / 2;
+    list.forEach((elem, i) => {
+      const [sx, sy, sw, sh] = rect(elem),
+        band = spread * (0.32 / n + (0.68 * weights[i]) / sum),
+        mid = cursor + band / 2;
+      cursor += band;
+      const color = left ? colors[i % colors.length] : "#7752df";
+      elem.style.setProperty("--tone", color);
+      const size = Math.max(
+        2,
+        Math.min(sh * 0.65, band * 0.96, vertical ? 34 : 48),
+      );
+      if (left)
+        ribbon(
+          true,
+          i,
+          n,
+          sx + sw,
+          sy + sh / 2,
+          x,
+          mid,
+          size,
+          color,
+          !elem.classList.contains("out"),
+        );
+      else
+        ribbon(
+          false,
+          i,
+          n,
+          x + w,
+          mid,
+          sx,
+          sy + sh / 2,
+          size,
+          "#335acf",
+          !elem.querySelector(".bad"),
+        );
+    });
+  }
 }
+new ResizeObserver(drawFlow).observe(chart);
+window.addEventListener("resize", drawFlow);
 function highlight(btn) {
   for (const el of document.querySelectorAll("[data-slot]"))
     el.classList.toggle("lit", !!btn && el.dataset.slot === btn.dataset.slot);
