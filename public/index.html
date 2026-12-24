@@ -282,10 +282,9 @@
     }
     .chart {
       display: grid;
-      grid-template-columns: minmax(245px, 26%) 1fr minmax(
-          152px,
-          18%
-        ) 1fr minmax(215px, 23%);
+      grid-template-columns:
+        minmax(245px, 26%) 1fr minmax(152px, 18%)
+        1fr minmax(215px, 23%);
       align-items: center;
       position: relative;
       padding: 38px 0 24px;
@@ -1095,6 +1094,465 @@
         scroll-behavior: auto !important;
       }
     }
+
+    :root {
+      --fog: #f3f6fd;
+      --accent: #3647c5;
+      --soft: #48516b;
+      --rule: #28356522;
+      --pane: #ffffffa8;
+      --edge: #fffffff5;
+      --solid: #fff;
+      --tray: #39498812;
+      --wash: #ccd7ff;
+      --mist: #d1f3fc;
+      --shade: #1b367013;
+      --hot: #3545d3;
+    }
+    :root[data-night] {
+      color-scheme: dark;
+      --fog: #0c1020;
+      --accent: #bac6ff;
+      --ink: #f6f7ff;
+      --soft: #c2cbe3;
+      --rule: #b6c4ff36;
+      --pane: #141b31bd;
+      --edge: #c3d6ff40;
+      --solid: #222c46;
+      --tray: #aec1ff19;
+      --wash: #242c65;
+      --mist: #123950;
+      --shade: #0003;
+      --red: #ffacc5;
+    }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(
+          ellipse 52% 450px at 79% 56px,
+          var(--mist),
+          transparent
+        ),
+        radial-gradient(ellipse 65% 550px at 32% 80px, var(--wash), transparent);
+    }
+    header {
+      background: var(--pane);
+      backdrop-filter: blur(20px);
+      border-color: var(--edge);
+    }
+    button:not(.person) {
+      border-radius: 40px;
+    }
+    button:not(.person):not(.primary) {
+      border-color: var(--rule);
+    }
+    nav {
+      position: relative;
+      isolation: isolate;
+      border-radius: 32px;
+      background: var(--tray);
+      padding: 4px;
+      box-shadow: inset 0 1px 3px var(--shade);
+      touch-action: pan-y;
+    }
+    nav button.current,
+    nav button:hover:not(:disabled) {
+      background: transparent;
+      color: var(--accent);
+    }
+    .lens {
+      position: absolute;
+      inset: 4px auto 4px 0;
+      z-index: -1;
+      background: var(--pane);
+      border: 1px solid var(--edge);
+      border-radius: 30px;
+      box-shadow:
+        inset 0 1px 2px var(--edge),
+        inset 0 -3px 6px var(--shade),
+        0 2px 6px var(--shade);
+      transition:
+        transform 0.32s cubic-bezier(0.2, 0.82, 0.22, 1.14),
+        width 0.28s,
+        opacity 0.18s;
+      pointer-events: none;
+      backdrop-filter: blur(9px);
+    }
+    #theme {
+      width: 44px;
+      padding: 0;
+      background: var(--pane);
+      color: var(--ink);
+    }
+    #theme:hover {
+      color: var(--accent);
+    }
+    #theme svg {
+      width: 20px;
+      height: 20px;
+    }
+    [data-night] .moon,
+    html:not([data-night]) .sun {
+      display: none;
+    }
+    #open,
+    #begin:not(.end),
+    button.primary:not(.end) {
+      background: linear-gradient(#5368f8, #273bca);
+      box-shadow:
+        inset 0 1px 1px #ffffff77,
+        inset 0 -1px 2px #07145f42,
+        0 5px 13px #344ed42c;
+      color: white;
+    }
+    #open {
+      background: linear-gradient(#333951, #101326);
+    }
+    #open:hover,
+    #begin:not(.end):hover,
+    button.primary:hover {
+      filter: brightness(1.09);
+    }
+    #begin:not(.end):before {
+      display: none;
+    }
+    #begin:not(.end):after,
+    #tourStart:after,
+    #tourModel:after {
+      content: "→";
+      font: 20px/1 Arial;
+      transition: transform 0.18s;
+    }
+    #begin:hover:after,
+    #tourStart:hover:after,
+    #tourModel:hover:after {
+      transform: translateX(3px);
+    }
+    #save,
+    #manage,
+    #backup,
+    #tourStart,
+    #tourModel {
+      background: var(--pane);
+      color: var(--ink);
+      box-shadow:
+        inset 0 1px var(--edge),
+        0 3px 7px var(--shade);
+      backdrop-filter: blur(14px);
+    }
+    #backup,
+    #tourStart,
+    #tourModel,
+    #tourDone {
+      color: var(--accent);
+    }
+    :is(#save, #manage, #backup, #tourStart, #tourModel):hover {
+      background: var(--solid);
+      border-color: var(--accent);
+    }
+    .sheet,
+    #welcome {
+      background: var(--pane);
+      border: 1px solid var(--edge);
+      box-shadow:
+        0 12px 32px var(--shade),
+        inset 0 1px var(--edge);
+      backdrop-filter: blur(16px);
+    }
+    .sheet {
+      border-radius: 30px;
+    }
+    .chart:before {
+      inset: 0 calc(-1 * var(--pad));
+      background: radial-gradient(var(--rule) 0.95px, transparent 1px) 0 0/14px
+        14px;
+      mask-image: linear-gradient(
+        transparent,
+        black 25%,
+        black 80%,
+        transparent
+      );
+    }
+    .person,
+    .status {
+      background: var(--pane);
+      border-color: var(--rule);
+      border-radius: 17px;
+      backdrop-filter: blur(13px);
+      box-shadow:
+        inset 0 1px var(--edge),
+        0 4px 9px var(--shade);
+    }
+    .person.out {
+      background: var(--tray);
+      border-color: var(--soft);
+      box-shadow: none;
+    }
+    .person b,
+    #tourText {
+      color: var(--soft);
+    }
+    .person[aria-pressed="true"] b:after {
+      background-color: var(--hot);
+    }
+    .hub {
+      background: radial-gradient(ellipse at 60% -40%, #5869bf, #19214b 76%);
+      border: 1px solid #ffffff50;
+      box-shadow:
+        inset 0 1px 2px #ffffff63,
+        inset 0 -2px 6px #05063444,
+        0 12px 25px #101e6230;
+      backdrop-filter: blur(12px);
+    }
+    #meter > * {
+      transition: background 0.22s;
+    }
+    #welcome {
+      background: var(--tray);
+      box-shadow: none;
+      position: relative;
+      padding-bottom: 24px;
+    }
+    #welcome:after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 16px;
+      right: 16px;
+      height: 3px;
+      background: var(--accent);
+      border-radius: 6px;
+      transform-origin: left;
+      transform: scaleX(var(--progress));
+      transition: transform 0.32s;
+    }
+    footer {
+      border-top: 1px solid var(--rule);
+      padding-top: 18px;
+    }
+    footer strong {
+      letter-spacing: -0.05em;
+      font-size: 19px;
+      color: var(--ink);
+      margin-right: auto;
+    }
+    #submit:disabled:before,
+    #begin:disabled:not(.end):before {
+      display: block;
+      content: "";
+      width: 14px;
+      height: 14px;
+      border: 2px solid #ffffff60;
+      border-top-color: white;
+      border-radius: 50%;
+      box-shadow: none;
+      background: none;
+      animation: rotate 0.7s linear infinite;
+    }
+    @keyframes rotate {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    [data-night]
+      :is(
+        #guest,
+        #lookup,
+        dialog,
+        input,
+        select,
+        textarea,
+        button:not(
+          .primary,
+          .person,
+          #open,
+          #theme,
+          #backup,
+          #save,
+          #manage,
+          #tourModel,
+          #tourStart
+        )
+      ) {
+      background-color: var(--solid);
+      color: var(--ink);
+    }
+    [data-night] :is(nav, #help) button,
+    [data-night] nav button:not(.primary),
+    [data-night] #help,
+    [data-night] #reset {
+      background: transparent !important;
+      color: var(--soft);
+    }
+    [data-night] nav .current:not(.primary) {
+      color: white;
+    }
+    [data-night] button.person:hover {
+      background: #293652;
+      color: white;
+    }
+    [data-night] .status b.bad {
+      color: #ffb6cc;
+      background: #512137;
+    }
+    [data-night] .status b:not(.bad) {
+      color: #bfdeff;
+      background: #213e65;
+    }
+    [data-night] .primary.end {
+      background: #a32349;
+    }
+    [data-night] details {
+      border-color: var(--rule);
+    }
+    [data-night] :focus-visible {
+      outline-color: #99caff;
+    }
+    [data-night] #open {
+      border: 1px solid var(--edge);
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    @media (max-width: 940px) {
+      .bar {
+        gap: 10px;
+      }
+      .tools {
+        gap: 3px;
+      }
+      .tools button {
+        padding-inline: 10px;
+      }
+    }
+    @media (max-width: 760px) {
+      .bar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 7px;
+      }
+      .tools {
+        display: contents;
+      }
+      #theme {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: end;
+      }
+      nav {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: start;
+      }
+      #help {
+        grid-row: 1;
+        grid-column: 1;
+        justify-self: end;
+      }
+      #open {
+        grid-row: 1;
+        grid-column: 2;
+      }
+      nav button {
+        padding-inline: 10px;
+      }
+      .sheet {
+        border-radius: 22px;
+      }
+      .headline button {
+        gap: 5px;
+      }
+      .chart:before {
+        inset: 0 -10px;
+      }
+    }
+    @media (max-width: 440px) {
+      nav {
+        grid-column: 1/3;
+      }
+      nav button {
+        font-size: 12px;
+        padding-inline: 8px;
+      }
+      .brand {
+        font-size: 18px;
+      }
+      .bar {
+        gap: 4px;
+      }
+      #open {
+        padding-inline: 8px;
+        font-size: 12px;
+      }
+      .headline button {
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 359px) {
+      .brand svg {
+        width: 20px;
+      }
+      .brand {
+        font-size: 16px;
+      }
+      nav button {
+        gap: 4px;
+      }
+      #begin:not(.end):after {
+        display: none;
+      }
+      .headline button {
+        font-size: 12px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *:after,
+      *:before {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+    @media (max-width: 760px) {
+      .bar > .brand {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+      }
+      #theme {
+        z-index: 1;
+      }
+      nav {
+        max-width: calc(100vw - 83px);
+      }
+    }
+    [data-night] #flow {
+      filter: brightness(1.7);
+    }
+    [data-night] .lens {
+      background: #465477;
+    }
+    [data-night] .person.out b:after {
+      background-color: #646f89;
+    }
+    [data-night] button#signP,
+    [data-night] button#checkP,
+    [data-night] button#applyModel {
+      background: var(--hot);
+      color: white;
+    }
+    #begin:disabled:not(.end):after {
+      content: none;
+    }
+    #staleBar:not([hidden]) ~ * #begin:disabled:before {
+      display: none;
+    }
+    button#begin:not(.end),
+    button.primary:not(.end) {
+      background: linear-gradient(#4157de, #2437bd);
+    }
   </style>
   <body>
     <section hidden id="guest">
@@ -1144,7 +1602,8 @@
               /></svg
             >Absentee</strong
           >
-          <nav>
+          <nav aria-label="Example accounts">
+            <span class="lens" aria-hidden="true"></span>
             <button id="demo">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path
@@ -1160,6 +1619,20 @@
             </button>
           </nav>
           <div class="tools">
+            <button
+              id="theme"
+              aria-label="Night mode"
+              aria-pressed="false"
+              title="Night mode"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="moon" d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z" />
+                <path
+                  class="sun"
+                  d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
+                />
+              </svg>
+            </button>
             <button id="help">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path
@@ -1371,6 +1844,7 @@
           </details>
         </section>
         <footer>
+          <strong>Absentee</strong>
           <button id="guideAgain">Replay guide</button>
           Drills are read only. Account changes require a separate Testnet
           transaction.

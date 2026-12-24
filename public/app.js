@@ -76,6 +76,7 @@ function showTour() {
   $("tourModel").hidden = tour !== 1;
   put("tourDone", tour === 2 ? "Finish guide" : "Skip guide");
   if (tour < 0) return;
+  $("welcome").style.setProperty("--progress", (tour + 1) / 3);
   put(
     "tourTitle",
     [
@@ -1133,6 +1134,120 @@ async function restore() {
     $("mainWrap").inert = false;
   }
 }
+
+function installAppearance() {
+  const root = document.documentElement,
+    theme = $("theme"),
+    nav = document.querySelector("nav"),
+    lens = nav.querySelector(".lens");
+  function paint(dark) {
+    root.toggleAttribute("data-night", dark);
+    theme.setAttribute("aria-pressed", String(dark));
+    theme.title = dark ? "Day mode" : "Night mode";
+  }
+  try {
+    paint(localStorage.getItem("abs-night") === "yes");
+  } catch {}
+  theme.onclick = () => {
+    const night = !root.hasAttribute("data-night"),
+      r = theme.getBoundingClientRect(),
+      x = r.left + r.width / 2,
+      y = r.top + r.height / 2;
+    try {
+      localStorage.setItem("abs-night", night ? "yes" : "no");
+    } catch {}
+    if (
+      !document.startViewTransition ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return paint(night);
+    const t = document.startViewTransition(() => paint(night));
+    t.ready
+      .then(() =>
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 395,
+            easing: "ease-out",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        ),
+      )
+      .catch(() => {});
+  };
+  let start = null,
+    drag = false;
+  function position(btn = nav.querySelector(".current")) {
+    lens.style.opacity = btn ? "1" : "0";
+    if (btn) {
+      lens.style.width = btn.offsetWidth + "px";
+      lens.style.transform = `translateX(${btn.offsetLeft}px)`;
+    }
+  }
+  const refresh = () => {
+    if (!drag) position();
+    for (const b of nav.querySelectorAll("button"))
+      b.setAttribute("aria-pressed", String(b.classList.contains("current")));
+  };
+  new ResizeObserver(refresh).observe(nav);
+  new MutationObserver(refresh).observe(nav, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  refresh();
+  const target = (x) =>
+    x < $("testnet").getBoundingClientRect().left ? $("demo") : $("testnet");
+  nav.onpointerdown = (e) => {
+    if (
+      e.isPrimary &&
+      e.button === 0 &&
+      !drill &&
+      !$("submit").disabled &&
+      e.target.closest("button.current")
+    )
+      start = e.clientX;
+  };
+  nav.onpointermove = (e) => {
+    if (
+      !e.isPrimary ||
+      start === null ||
+      (!drag && Math.abs(start - e.clientX) < 7)
+    )
+      return;
+    drag = true;
+    nav.setPointerCapture(e.pointerId);
+    position(target(e.clientX));
+  };
+  nav.onpointerleave = () => {
+    if (!drag) start = null;
+  };
+  nav.onpointercancel = () => {
+    start = null;
+    drag = false;
+    refresh();
+  };
+  nav.onpointerup = (e) => {
+    if (!e.isPrimary) return;
+    const go =
+      drag && nav.contains(document.elementFromPoint(e.clientX, e.clientY));
+    nav.onpointercancel();
+    const b = target(e.clientX);
+    if (
+      go &&
+      !drill &&
+      !$("submit").disabled &&
+      !b.classList.contains("current")
+    )
+      b.click();
+  };
+}
+installAppearance();
 if (location.hash.startsWith("#join="))
   guest(location.hash.slice(6)).catch((e) => {
     put("signed", "Invitation unavailable");
