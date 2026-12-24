@@ -1249,8 +1249,8 @@ function installAppearance() {
 }
 installAppearance();
 if (location.hash.startsWith("#join="))
-  guest(location.hash.slice(6)).catch((e) => {
+  window.workspaceReady = guest(location.hash.slice(6)).catch((e) => {
     put("signed", "Invitation unavailable");
     put("signError", e.message);
   });
-else restore();
+else window.workspaceReady = restore();

@@ -406,3 +406,4 @@
   });
   act("checkP", receipt);
 })();
+window.editorReady = true;

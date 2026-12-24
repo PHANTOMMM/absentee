@@ -1553,8 +1553,167 @@
     button.primary:not(.end) {
       background: linear-gradient(#4157de, #2437bd);
     }
+    #skeleton ~ * {
+      visibility: hidden !important;
+    }
+    body:has(#skeleton) {
+      overflow: hidden;
+    }
+    #skeleton {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow: auto;
+      background: var(--fog);
+      --block: var(--tray);
+    }
+    #skeleton .placeholder {
+      width: min(92%, 1224px);
+      margin: auto;
+    }
+    #skeleton i {
+      display: block;
+      border-radius: 20px;
+      background: var(--block);
+      height: 44px;
+      width: 160px;
+    }
+    #skeleton .pair {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 80px;
+    }
+    #skeleton .pair:nth-child(2) {
+      height: 150px;
+    }
+    #skeleton .pair:nth-child(2) i:first-child {
+      width: 24%;
+      height: 62px;
+    }
+    .loadingSheet {
+      border-radius: 28px;
+      background: var(--pane);
+      padding: clamp(16px, 3vw, 40px);
+      position: relative;
+      overflow: hidden;
+    }
+    .loadingSheet:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        105deg,
+        transparent 35%,
+        var(--edge),
+        transparent 65%
+      );
+      opacity: 0.5;
+      animation: sweep 1.65s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes sweep {
+      from {
+        transform: translateX(-100%);
+      }
+      to {
+        transform: translateX(100%);
+      }
+    }
+    #skeleton .sgrid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 48px 0;
+    }
+    .sgrid div {
+      display: grid;
+      gap: 12px;
+      width: 26%;
+    }
+    #skeleton .sgrid div i {
+      width: 100%;
+      height: 72px;
+    }
+    #skeleton .sgrid > i {
+      width: 18%;
+      height: 145px;
+    }
+    #skeleton .loadingSheet > i:last-child {
+      width: 70%;
+      height: 18px;
+    }
+    #bootError,
+    #slowBoot {
+      padding: 18px;
+      text-align: center;
+    }
+    #bootError {
+      position: relative;
+      z-index: 1;
+    }
+    #slowBoot {
+      visibility: hidden;
+      animation: showRetry 0s 18s forwards !important;
+    }
+    @keyframes showRetry {
+      to {
+        visibility: visible;
+      }
+    }
+    @media (max-width: 760px) {
+      #skeleton .pair:nth-child(2) {
+        height: 110px;
+      }
+      #skeleton .sgrid {
+        flex-direction: column;
+        margin: 26px 0;
+        gap: 32px;
+      }
+      .sgrid div {
+        width: 100%;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+      }
+      #skeleton .sgrid div i {
+        height: 104px;
+      }
+      #skeleton .sgrid > i {
+        width: 55%;
+        height: 100px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .loadingSheet:after {
+        display: none;
+      }
+    }
   </style>
   <body>
+    <div id="skeleton" role="status" aria-label="Loading Absentee">
+      <div class="placeholder">
+        <div id="bootError" hidden>
+          Absentee couldn’t finish loading. <a href="">Reload</a>
+        </div>
+        <noscript>Enable JavaScript to load Absentee.</noscript>
+        <div aria-hidden="true">
+          <div class="pair"><i></i><i></i></div>
+          <div class="pair"><i></i><i></i></div>
+          <div class="loadingSheet">
+            <i></i>
+            <div class="sgrid">
+              <div><i></i><i></i><i></i></div>
+              <i></i>
+              <div><i></i><i></i></div>
+            </div>
+            <i></i>
+          </div>
+        </div>
+        <div id="slowBoot">Still loading. <a href="">Retry</a></div>
+      </div>
+    </div>
     <section hidden id="guest">
       <strong class="brand"
         ><svg viewBox="0 0 36 32" aria-hidden="true">
@@ -1959,10 +2118,11 @@
       </section>
       <p role="status" id="stateP"></p>
     </dialog>
-    <script src="/stellar.js"></script>
-    <script src="/policy.js"></script>
-    <script src="/wallet.js"></script>
-    <script src="/app.js"></script>
-    <script src="/editor.js"></script>
+    <script defer src="/boot.js"></script>
+    <script defer src="/stellar.js"></script>
+    <script defer src="/policy.js"></script>
+    <script defer src="/wallet.js"></script>
+    <script defer src="/app.js"></script>
+    <script defer src="/editor.js"></script>
   </body>
 </html>
