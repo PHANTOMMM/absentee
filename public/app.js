@@ -13,7 +13,14 @@ function assess(a, active) {
 // UI
 ("use strict");
 const $ = (id) => document.getElementById(id),
-  put = (id, val) => ($(id).textContent = val);
+  put = (id, val, tone = "error") => {
+    const node = $(id);
+    if (id === "notice") {
+      node.dataset.tone = tone;
+      node.setAttribute("role", tone === "error" ? "alert" : "status");
+    }
+    return (node.textContent = val);
+  };
 const info = JSON.parse(
   '{"account": "GAKDSUQU2VML6JQ4T4APUTLQMALGPPNZCETG7RCFTX3YRLS3S62YEW6A", "setup": "a35b8f1f70db0dd4523b563b7ebf5f39aa7862e4d964030468cef7abb8f15951", "payment": "31590e62b09b9b72b1bee452e01698927383c121ab63f2456888989a02572521", "rotation": "651d7f08b89916935e98beaef5256fd147db8c8f5a5f2c78d87a63bf79f16f3c", "recovered": "651d7f08b89916935e98beaef5256fd147db8c8f5a5f2c78d87a63bf79f16f3c"}',
 );
@@ -573,7 +580,7 @@ $("begin").onclick = async () => {
       remember(null);
       drill = null;
       reset();
-      put("notice", "Drill closed. All invitations revoked.");
+      put("notice", "Drill closed. All invitations revoked.", "success");
     }
     return;
   }
@@ -1165,7 +1172,7 @@ async function restore() {
   } catch {}
   if (!owner || standalone) return sample();
   $("mainWrap").inert = true;
-  put("notice", "Restoring signed drill…");
+  put("notice", "Restoring signed drill…", "info");
   try {
     const room = await api("resume", { owner });
     if (
@@ -1192,7 +1199,7 @@ async function restore() {
       await verify(p, drill, row.message, row.signature, true);
     }
     render();
-    put("notice", "Drill restored. Verified check-ins are up to date.");
+    put("notice", "Drill restored. Verified check-ins are up to date.", "success");
     setTimeout(() => {
       if ($("notice").textContent.startsWith("Drill restored"))
         put("notice", "");

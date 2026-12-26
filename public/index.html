@@ -700,6 +700,19 @@
       color: #8f183d;
       margin: 12px 0;
     }
+    #notice[data-tone="info"]:not(:empty),
+    #notice[data-tone="success"]:not(:empty) {
+      background: var(--solid);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-inline-start: 4px solid var(--accent);
+    }
+    #notice[data-tone="success"]:not(:empty)::before {
+      content: "✓";
+      color: var(--accent);
+      margin-inline-end: 8px;
+      font-weight: 700;
+    }
     #stateP:not(:empty) {
       position: sticky;
       bottom: 0;
@@ -1145,6 +1158,10 @@
     }
     button:not(.person):not(.primary) {
       border-color: var(--rule);
+    }
+    nav[aria-label] button {
+      min-height: 48px;
+      min-width: 48px;
     }
     nav {
       position: relative;
