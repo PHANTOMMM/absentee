@@ -1060,7 +1060,7 @@
       }
     }
     @media (max-width: 365px) {
-      .tools svg:not(#help svg),
+      .tools #open svg,
       .headline svg,
       #begin:before {
         display: none;
@@ -1188,6 +1188,11 @@
       color: var(--accent);
     }
     #theme svg {
+      display: block;
+      flex: none;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
       width: 20px;
       height: 20px;
     }
@@ -1690,6 +1695,101 @@
         display: none;
       }
     }
+    #load {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 5px;
+    }
+    #load .actions {
+      grid-area: 1/2;
+    }
+    #addrHelp {
+      grid-area: 2/1;
+      color: var(--soft);
+      display: block;
+      font-size: 14px;
+    }
+    #load:has([aria-invalid="true"]) #addrHelp {
+      color: var(--red);
+    }
+    #addr[aria-invalid="true"] {
+      border-color: var(--red);
+      outline-color: var(--red);
+    }
+    #load :is(input, button, select) {
+      height: 48px;
+      margin-bottom: 0;
+    }
+    input,
+    textarea,
+    select,
+    #addr {
+      font-size: 16px;
+    }
+    #submit:disabled {
+      opacity: 0.55;
+    }
+    #result {
+      scroll-margin-top: 100px;
+    }
+    .simNote {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .simNote p {
+      margin: 0;
+    }
+    #undoSim {
+      color: var(--accent);
+      min-height: 44px;
+      background: var(--tray);
+      padding: 0 16px;
+    }
+    .impact {
+      display: flex;
+      width: 100%;
+      text-align: left;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--rule);
+      border-radius: 16px;
+      margin: 6px 0;
+      background: var(--pane);
+      color: var(--ink);
+      height: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .impact small {
+      display: block;
+      color: var(--soft);
+      font-size: 14px;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .impact span + span {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    button.impact:hover {
+      background: var(--solid);
+      border-color: var(--accent);
+    }
+    @media (max-width: 680px) {
+      #addrHelp {
+        margin: 6px 0 14px;
+      }
+      .impact {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      #load {
+        display: block;
+      }
+    }
   </style>
   <body>
     <div id="skeleton" role="status" aria-label="Loading Absentee">
@@ -1820,21 +1920,22 @@
               </svg>
             </button>
           </div>
-          <form id="load">
+          <form id="load" novalidate>
             <label
               >Public Stellar account<input
                 id="addr"
-                placeholder="G…"
-                maxlength="56"
+                placeholder="Paste your public G address"
+                aria-describedby="addrHelp"
+                autocapitalize="off"
                 autocomplete="off"
                 spellcheck="false"
-                required
-            /></label>
+                required /></label
+            ><small id="addrHelp">Starts with G · 0 / 56 characters</small>
             <div class="actions">
               <select id="net" aria-label="Network">
                 <option>Testnet</option>
                 <option>Mainnet</option></select
-              ><button class="primary" id="submit">Read from Horizon</button>
+              ><button class="primary" id="submit">Load account</button>
             </div>
           </form>
           <p>
@@ -1894,7 +1995,10 @@
               </section>
             </div>
             <div class="caption">
-              <p id="hint"></p>
+              <div class="simNote">
+                <p id="hint" role="status"></p>
+                <button id="undoSim" hidden>Undo</button>
+              </div>
               <p id="guide"></p>
             </div>
             <div id="invite" hidden>
@@ -1969,7 +2073,7 @@
           <h2>Account details</h2>
           <details>
             <summary>Single points of failure</summary>
-            <p id="critical"></p>
+            <div id="critical"></div>
           </details>
           <details>
             <summary>Inspect the account snapshot</summary>

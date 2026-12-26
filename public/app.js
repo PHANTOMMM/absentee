@@ -63,6 +63,7 @@ function el(tag, text, cls) {
   return n;
 }
 const short = (k) => k.slice(0, 6) + "…" + k.slice(-6);
+let lastSim = null;
 let stale = false,
   tour = 0;
 try {
@@ -95,6 +96,7 @@ function showTour() {
   );
 }
 $("tourStart").onclick = () => {
+  lastSim = null;
   tour = 1;
   active = new Set(["Operations", "Treasury"]);
   backup = false;
@@ -146,6 +148,7 @@ function sample() {
   reset();
 }
 function reset() {
+  lastSim = null;
   if (drill?.owner) remember(null);
   if (drill?.owner)
     api("close", { owner: drill.owner }).catch(() =>
@@ -165,7 +168,33 @@ function measure() {
   let a = assess(account, active);
   return a;
 }
+function simulate(i, solo = false) {
+  if (drill || stale) return;
+  const p = account.people[i];
+  lastSim = { before: new Set(active), i };
+  if (tour > 0) tour = 0;
+  if (solo) active = new Set(account.people.map((q) => q.key));
+  if (active.has(p.key)) active.delete(p.key);
+  else active.add(p.key);
+  lastSim.message = solo
+    ? `Only ${p.name} is absent.`
+    : `${p.name} marked ${active.has(p.key) ? "present" : "absent"}.`;
+  render();
+  const target = $("roster").children[i];
+  target.focus({ preventScroll: true });
+  if (solo) $("result").scrollIntoView({ block: "start" });
+}
+$("undoSim").onclick = () => {
+  if (drill || stale || !lastSim) return;
+  const { before, i } = lastSim;
+  active = before;
+  lastSim = null;
+  render();
+  $("roster").children[i].focus();
+};
 function render() {
+  if (drill || stale) lastSim = null;
+  $("undoSim").hidden = !lastSim;
   put(
     "accountTitle",
     account.network === "Sample" ? "Meridian" : short(account.id),
@@ -202,7 +231,7 @@ function render() {
       ? demo
         ? "Practice drill. Click a role to sign with a temporary key on this device."
         : "Select a signer and share their private link. Verified replies appear here automatically."
-      : "Toggle a signer to simulate an absence.",
+      : (lastSim?.message ?? "Toggle a signer to simulate an absence."),
   );
   put(
     "sessionState",
@@ -265,9 +294,7 @@ function render() {
         }
         return;
       }
-      on ? active.delete(p.key) : active.add(p.key);
-      render();
-      $("roster").children[i].focus({ preventScroll: true });
+      simulate(i);
     };
     b.dataset.slot = i;
     $("roster").append(b);
@@ -283,16 +310,37 @@ function render() {
       full.pay && !without.pay ? "payments" : "",
       full.admin && !without.admin ? "signer changes" : "",
     ].filter(Boolean);
-    if (lost.length) critical.push(`${p.name}: ${lost.join(" and ")}`);
+    if (lost.length)
+      critical.push({
+        i,
+        name: p.name,
+        lost: lost.join(" and "),
+        remaining: without.weight,
+      });
   }
-  put(
-    "critical",
-    critical.length
-      ? "With everyone else present, losing any listed key blocks the following: " +
-          critical.join("; ") +
-          "."
-      : "No individual absence removes a currently achievable permission from the full team.",
+  const list = $("critical");
+  list.replaceChildren(
+    el(
+      "p",
+      critical.length
+        ? "If only this signer is absent, the following actions are blocked."
+        : "No single absence blocks an action the full team can take.",
+    ),
   );
+  for (const item of critical) {
+    const row = el(drill || stale ? "div" : "button", "", "impact");
+    const label = el("span", "");
+    label.append(
+      el("strong", item.name),
+      el("small", `Blocks ${item.lost} · Weight left: ${item.remaining}`),
+    );
+    row.append(label);
+    if (!drill && !stale) {
+      row.append(el("span", "Test absence →"));
+      row.onclick = () => simulate(item.i, true);
+    }
+    list.append(row);
+  }
   put("weight", (drill ? "Verified" : "Available") + " signing weight");
   put(
     "result",
@@ -651,6 +699,35 @@ function installSnapshot(data, id, network) {
   $("lookup").hidden = true;
   reset();
 }
+function addressHint(validate = false) {
+  const field = $("addr"),
+    value = field.value.trim();
+  let error = "";
+  if (validate || value.length >= 56) {
+    try {
+      unpack(value);
+    } catch (e) {
+      error = e.message;
+    }
+  }
+  field.setAttribute("aria-invalid", String(!!error));
+  put(
+    "addrHelp",
+    error ||
+      (value.length === 56
+        ? "Valid address format"
+        : `Starts with G · ${value.length} / 56 characters`),
+  );
+  return error;
+}
+$("addr").oninput = () => {
+  addressHint();
+  if ($("notice").dataset.address) {
+    put("notice", "");
+    delete $("notice").dataset.address;
+  }
+};
+$("addr").onfocus = () => addressHint();
 $("load").onsubmit = async (e) => {
   e.preventDefault();
   const n = ++request,
@@ -659,7 +736,14 @@ $("load").onsubmit = async (e) => {
   put("notice", "");
   $("submit").disabled = true;
   try {
-    unpack(id);
+    if (addressHint(true)) {
+      $("addr").focus();
+      addressHint(true);
+      $("notice").dataset.address = "true";
+      put("notice", "Account not loaded. Check the highlighted field.");
+      return;
+    }
+    delete $("notice").dataset.address;
     const res = await fetch(
       "https://horizon" +
         (network === "Testnet" ? "-testnet" : "") +
@@ -704,7 +788,9 @@ $("save").onclick = () => {
     mode: drill ? "signed" : "simulation",
     active: [...active],
     result: measure(),
-    dependencies: $("critical").textContent,
+    dependencies: [...$("critical").querySelectorAll("p,strong,small")]
+      .map((n) => n.textContent)
+      .join(" / "),
     scenario: $("plan").textContent,
     proofs: drill?.proofs || [],
     expires: drill ? new Date(drill.end).toISOString() : null,
