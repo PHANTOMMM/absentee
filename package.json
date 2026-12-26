@@ -1,6 +1,7 @@
 {
   "name": "absentee",
   "version": "1.0.0",
+  "license": "MIT",
   "description": "Stellar treasury signer continuity drills",
   "scripts": {
     "test": "node --test test.cjs policy.test.cjs"

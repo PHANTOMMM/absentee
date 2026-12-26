@@ -68,3 +68,7 @@ To check the ledger records yourself, follow the [verification guide](docs/verif
 | Who can approve a Testnet change? | [Policy checks](public/policy.js) and [editor](public/editor.js) |
 
 Absentee is a hackathon prototype for classic Ed25519 signers. It hasn't had an independent audit. A passing drill doesn't guarantee a transaction will succeed or that you can recover an account.
+
+## License
+
+Absentee is licensed under the [MIT License](LICENSE). Bundled third-party libraries and fonts retain their own licenses and notices.
